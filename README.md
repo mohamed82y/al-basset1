@@ -1,19 +1,22 @@
-# mohammed
+# برنامج محمد المحاسب
 
-A new Flutter project created with FlutLab - https://flutlab.io
+تطبيق Flutter لمحاسبة محل تجزئة (أندرويد): فواتير بيع وشراء ومرتجعات، سندات قبض وصرف، مخزون ومخازن، زبائن وموردون، أقساط، تقارير مالية، وطباعة فواتير A4 وإيصالات حرارية 80 ملم.
 
-## Getting Started
+## هيكل المشروع
 
-A few resources to get you started if this is your first Flutter project:
+| المسار | الوصف |
+|---|---|
+| `lib/main.dart` | كل منطق التطبيق وواجهاته |
+| `lib/arabic_font.dart` | الخط العربي المضمّن لملفات PDF |
+| `lib/barcode_scanner.dart` | شاشة مسح الباركود بالكاميرا |
+| `tools/owner_dashboard.html` | لوحة المالك على الويب (تقرأ بيانات المزامنة من Supabase) |
+| `.github/workflows/build-apk.yml` | بناء ملف APK تلقائياً عند الدفع إلى `main` |
 
-- https://flutter.dev/docs/get-started/codelab
-- https://flutter.dev/docs/cookbook
+## بناء التطبيق
 
-For help getting started with Flutter, view our
-https://flutter.dev/docs, which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+1. ادفع التعديلات إلى فرع `main` (أو شغّل **Build Flutter APK** يدوياً من تبويب Actions).
+2. بعد انتهاء البناء، نزّل `app-release-apk` من قسم Artifacts في صفحة التشغيل.
 
-## Getting Started: FlutLab - Flutter Online IDE
+## لوحة المالك
 
-- How to use FlutLab? Please, view our https://flutlab.io/docs
-- Join the discussion and conversation on https://flutlab.io/residents
+افتح `tools/owner_dashboard.html` في أي متصفح وسجّل الدخول ببريد وكلمة مرور حساب المزامنة نفسه. تعرض آخر بيانات رفعها التطبيق، ويجب تفعيل المزامنة من التطبيق أولاً.
