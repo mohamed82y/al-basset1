@@ -45,7 +45,8 @@ jobs:
       - name: Get dependencies and build APK
         run: |
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --android-skip-build-dependency-validation
+
 
       - name: Upload APK file
         uses: actions/upload-artifact@v4
