@@ -788,6 +788,191 @@ class _PriceCheckPageState extends State<PriceCheckPage> {
       );
 }
 
+/// قائمة كل الحسابات: جدول (الحساب | مدين/عليه | دائن/له) مع فلتر وإجمالي
+class AccountsTablePage extends StatefulWidget {
+  final List<Map<String, dynamic>> accounts;
+  final void Function(Map<String, dynamic> acc) onOpen;
+  const AccountsTablePage(
+      {super.key, required this.accounts, required this.onOpen});
+
+  @override
+  State<AccountsTablePage> createState() => _AccountsTablePageState();
+}
+
+class _AccountsTablePageState extends State<AccountsTablePage> {
+  String _f = 'all';
+  bool _searching = false;
+  final _q = TextEditingController();
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  /// (مدين، دائن) حسب نوع الحساب وإشارة الرصيد
+  (double, double) _sides(Map<String, dynamic> a) {
+    final b = _n(a['balance']);
+    final debitNature = a['type'] == 'أصول' || a['type'] == 'مصروفات';
+    final positiveDebit = debitNature ? b >= 0 : b < 0;
+    final v = b.abs();
+    return positiveDebit ? (v, 0.0) : (0.0, v);
+  }
+
+  Widget _radio(String k, String label) {
+    final sel = _f == k;
+    return InkWell(
+      onTap: () => setState(() => _f = k),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(sel ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+              color: kBlue, size: 30),
+          const SizedBox(width: 6),
+          Text(label, style: const TextStyle(fontSize: 16)),
+        ]),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _q.text.trim();
+    final list = widget.accounts.where((a) {
+      if (_f == 'customer' && a['party'] != 'customer') return false;
+      if (_f == 'supplier' && a['party'] != 'supplier') return false;
+      if (q.isNotEmpty &&
+          !a['name'].toString().contains(q) &&
+          !a['code'].toString().contains(q)) {
+        return false;
+      }
+      return true;
+    }).toList();
+    var totD = 0.0, totC = 0.0;
+    for (final a in list) {
+      final s = _sides(a);
+      totD += s.$1;
+      totC += s.$2;
+    }
+    const head = Color(0xFFE3F0FF);
+    const hc = Color(0xFF0D5FB8);
+    const line = BorderSide(color: Color(0xFFE3E6EC), width: 1.2);
+    Widget cell(String t,
+        {int flex = 1,
+        Color? bg,
+        Color? color,
+        double size = 16,
+        Alignment al = Alignment.center,
+        bool vline = true}) {
+      return Expanded(
+        flex: flex,
+        child: Container(
+          alignment: al,
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+          decoration: BoxDecoration(
+            color: bg ?? Colors.white,
+            border: Border(
+                bottom: line,
+                left: vline ? line : BorderSide.none),
+          ),
+          child: Text(t, style: TextStyle(color: color, fontSize: size)),
+        ),
+      );
+    }
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          title: _searching
+              ? TextField(
+                  controller: _q,
+                  autofocus: true,
+                  style: const TextStyle(color: Colors.white, fontSize: 18),
+                  cursorColor: Colors.white,
+                  decoration: const InputDecoration(
+                      hintText: 'بحث عن حساب',
+                      hintStyle: TextStyle(color: Colors.white70),
+                      border: InputBorder.none),
+                  onChanged: (_) => setState(() {}),
+                )
+              : const Text('قائمة كل الحسابات'),
+          actions: [
+            IconButton(
+              icon: Icon(_searching ? Icons.close : Icons.search),
+              onPressed: () => setState(() {
+                _searching = !_searching;
+                if (!_searching) _q.clear();
+              }),
+            ),
+          ],
+        ),
+        body: Column(children: [
+          Container(
+            color: const Color(0xFFF3F5F9),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(children: [
+              _radio('all', 'كل الحسابات'),
+              _radio('customer', 'الزبائن فقط'),
+              _radio('supplier', 'الموردون فقط'),
+            ]),
+          ),
+          Row(children: [
+            cell('', flex: 2, bg: head),
+            Expanded(
+              flex: 2,
+              child: Container(
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                color: head,
+                child: const Text('نوع الحركة',
+                    style: TextStyle(color: hc, fontSize: 16)),
+              ),
+            ),
+          ]),
+          Row(children: [
+            cell('الحساب', flex: 2, bg: head, color: hc),
+            cell('مدين / عليه', bg: head, color: hc),
+            cell('دائن / له', bg: head, color: hc),
+          ]),
+          Expanded(
+            child: list.isEmpty
+                ? const Center(child: Text('لا توجد حسابات'))
+                : ListView.builder(
+                    itemCount: list.length,
+                    itemBuilder: (c, i) {
+                      final a = list[i];
+                      final sd = _sides(a);
+                      return InkWell(
+                        onTap: () => widget.onOpen(a),
+                        child: IntrinsicHeight(
+                          child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                cell(a['name'].toString(), flex: 2),
+                                cell(_money(sd.$1)),
+                                cell(_money(sd.$2), vline: false),
+                              ]),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          SafeArea(
+            top: false,
+            child: Row(children: [
+              cell('إجمالي', flex: 2, bg: head, color: hc, size: 15),
+              cell(_money(totD), bg: head, color: hc, size: 15),
+              cell(_money(totC), bg: head, color: hc, size: 15, vline: false),
+            ]),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
 /// عقدة في شجرة الحسابات
 class TreeNode {
   final String label;
@@ -6901,6 +7086,18 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
     ]);
   }
 
+  void _openAccountsTable() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AccountsTablePage(
+          accounts: _accounts,
+          onOpen: (acc) => _openStatement(acc),
+        ),
+      ),
+    );
+  }
+
   void _openAccountsTree() {
     Navigator.push(
       context,
@@ -7708,7 +7905,7 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
               () => _openAccounts('cash')),
           t(Icons.swap_vert, 'المصاريف والإيرادات', () => _openAccounts('pl')),
           t(Icons.account_tree_outlined, 'شجرة الحسابات', _openAccountsTree),
-          t(Icons.list_alt, 'قائمة كل الحسابات', () => _openAccounts('all')),
+          t(Icons.list_alt, 'قائمة كل الحسابات', _openAccountsTable),
         ]),
         BlueSection(title: 'الديون والمستحقات', tiles: [
           HomeTile(
