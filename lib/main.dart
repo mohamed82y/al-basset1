@@ -786,6 +786,7 @@ class HomeTile extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final Color color;
+  final bool soft; // أيقونة داخل دائرة فاتحة وإطار رمادي ناعم
 
   const HomeTile({
     super.key,
@@ -793,10 +794,47 @@ class HomeTile extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.color = kBlue,
+    this.soft = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (soft) {
+      return InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: Container(
+          height: 112,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE3E6EC), width: 1.4),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: color.withValues(alpha: 0.12),
+                ),
+                child: Icon(icon, size: 28, color: color),
+              ),
+              const SizedBox(height: 8),
+              Text(label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 14, color: Color(0xFF3C4043))),
+            ],
+          ),
+        ),
+      );
+    }
     return InkWell(
       borderRadius: BorderRadius.circular(8),
       onTap: onTap,
@@ -2421,11 +2459,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ),
       );
 
-  void _openDebts() {
+  void _openDebts({int tab = 0}) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => DebtsReportPage(
+          initialTab: tab,
           shopName: _shopName,
           accounts: _accounts,
           journal: _journal,
@@ -7226,8 +7265,18 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
           t(Icons.list_alt, 'قائمة كل الحسابات', () => _openAccounts('all')),
         ]),
         BlueSection(title: 'الديون والمستحقات', tiles: [
-          t(Icons.account_balance_wallet_outlined, 'الديون والمستحقات',
-              () => _onMenu('debts')),
+          HomeTile(
+              soft: true,
+              icon: Icons.south_east,
+              label: 'الديون (لنا)',
+              color: const Color(0xFFC62828),
+              onTap: () => _openDebts(tab: 0)),
+          HomeTile(
+              soft: true,
+              icon: Icons.north_west,
+              label: 'المستحقات (علينا)',
+              color: const Color(0xFF2E7D32),
+              onTap: () => _openDebts(tab: 1)),
           t(Icons.hourglass_bottom, 'أعمار الديون', () => _onMenu('aging')),
           t(Icons.event_repeat,
               _overdueCount() > 0 ? 'الأقساط (${_overdueCount()} متأخر)' : 'الأقساط',
@@ -10712,9 +10761,11 @@ class DebtsReportPage extends StatefulWidget {
   final void Function(Map<String, dynamic> acc) onRemind;
   final Future<void> Function(Map<String, dynamic> acc) onEdit;
   final Future<void> Function(Map<String, dynamic> acc) onDelete;
+  final int initialTab;
 
   const DebtsReportPage({
     super.key,
+    this.initialTab = 0,
     required this.shopName,
     required this.accounts,
     required this.journal,
@@ -10917,6 +10968,7 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 2,
+      initialIndex: widget.initialTab,
       child: Builder(
         builder: (ctx) => Scaffold(
           appBar: AppBar(
