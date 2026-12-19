@@ -146,26 +146,32 @@ class PeriodBar extends StatelessWidget {
     Widget cell(String k, String label) {
       final sel = kind == k;
       return Expanded(
-        child: InkWell(
-          onTap: () => k == 'custom' ? _custom(context) : onChanged(k, from, to),
-          child: Container(
-            height: 42,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: sel ? kBlue : Colors.white,
-              border: Border.all(color: kBlue, width: 0.8),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () =>
+                k == 'custom' ? _custom(context) : onChanged(k, from, to),
+            child: Container(
+              height: 46,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: sel ? kBlue : Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                    color: sel ? kBlue : const Color(0xFFD5D9E0), width: 1.4),
+              ),
+              child: Text(label,
+                  style: TextStyle(
+                      color: sel ? Colors.white : kBlue, fontSize: 15)),
             ),
-            child: Text(label,
-                style: TextStyle(
-                    color: sel ? Colors.white : kBlue,
-                    fontWeight: FontWeight.w600)),
           ),
         ),
       );
     }
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
+      padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
       child: Column(children: [
         Row(children: [
           cell('all', 'الكل'),
@@ -10285,21 +10291,22 @@ class _IncomeStatementPageState extends State<IncomeStatementPage> {
           },
         ),
         Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: _incomeTable(
             [
               ('المبيعات (بدون الضريبة)', sales, 0.0),
-              ('مرتجعات المبيعات', 0.0, salesRet),
-              if (salesDiff.abs() > 0.005)
-                ('تسويات على حساب المبيعات', salesDiff > 0 ? salesDiff : 0.0,
-                    salesDiff < 0 ? -salesDiff : 0.0),
-              ('تكلفة البضاعة المباعة', 0.0, cogs),
+              if (salesDiff > 0.005) ('تسويات على حساب المبيعات', salesDiff, 0.0),
               for (final e in otherRevenue.entries)
                 (nameOf[e.key] ?? e.key, e.value, 0.0),
+              ('مرتجعات المبيعات', 0.0, salesRet),
+              if (salesDiff < -0.005)
+                ('تسويات على حساب المبيعات', 0.0, -salesDiff),
+              ('تكلفة البضاعة المباعة', 0.0, cogs),
               for (final e in expenses.entries)
                 (nameOf[e.key] ?? e.key, 0.0, e.value),
             ],
             net,
+            1 + (salesDiff > 0.005 ? 1 : 0) + otherRevenue.length,
           ),
         ),
         Card(
@@ -10317,75 +10324,75 @@ class _IncomeStatementPageState extends State<IncomeStatementPage> {
     );
   }
 
-  /// جدول: الحساب | إيرادات | خصوم  (مثل البسيط)
-  Widget _incomeTable(List<(String, double, double)> rows, double net) {
+  /// جدول: الحساب | إيرادات | خصوم
+  Widget _incomeTable(
+      List<(String, double, double)> rows, double net, int revCount) {
     final totRev = rows.fold(0.0, (a, r) => a + r.$2);
     final totDeb = rows.fold(0.0, (a, r) => a + r.$3);
-    const border = BorderSide(color: kBlue, width: 0.8);
+    const line = BorderSide(color: Color(0xFFE3E6EC), width: 1.2);
+    final red = Colors.red.shade800;
     Widget cell(String t,
         {int flex = 1,
         Color? bg,
         Color? color,
-        bool bold = false,
+        double size = 16,
         Alignment al = Alignment.center}) {
       return Expanded(
         flex: flex,
         child: Container(
           alignment: al,
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
-          decoration: BoxDecoration(
-              color: bg, border: const Border(bottom: border, left: border)),
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
+          decoration: BoxDecoration(color: bg, border: const Border(bottom: line)),
           child: Text(t,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  color: color,
-                  fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+              style: TextStyle(color: color, fontSize: size)),
         ),
       );
     }
 
     String v(double x) => x.abs() < 0.005 ? '' : _money(x);
-    return Container(
-      decoration: const BoxDecoration(
-          border: Border(top: border, right: border), color: Colors.white),
-      child: Column(children: [
-        Row(children: [
-          cell('الحساب', flex: 2, bg: kBlue, color: Colors.white, bold: true),
-          cell('إيرادات', bg: kBlue, color: Colors.white, bold: true),
-          cell('خصوم', bg: kBlue, color: Colors.white, bold: true),
-        ]),
-        for (final r in rows)
-          Row(children: [
-            cell(r.$1, flex: 2, bg: const Color(0xFFEDEDED), bold: true),
-            cell(v(r.$2), color: kBlue),
-            cell(v(r.$3), color: Colors.red.shade800),
-          ]),
-        Row(children: [
-          cell('المجموع', flex: 2, bg: const Color(0xFFFFFDE7), bold: true),
-          cell(_money(totRev), bg: const Color(0xFFFFFDE7), color: kBlue),
-          cell(_money(totDeb),
-              bg: const Color(0xFFFFFDE7), color: Colors.red.shade800),
-        ]),
-        Row(children: [
-          cell('صافي الأرباح', flex: 2, bg: const Color(0xFFEDEDED), bold: true),
-          Expanded(
-            flex: 2,
-            child: Container(
-              alignment: Alignment.center,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: const BoxDecoration(
-                  border: Border(bottom: border, left: border)),
-              child: Text(_money(net),
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: net >= 0
-                          ? Colors.green.shade800
-                          : Colors.red.shade800)),
-            ),
-          ),
-        ]),
+    const head = Color(0xFFE3F0FF);
+    const total = Color(0xFFFFF1DC);
+    final cs = Alignment.centerRight;
+    return Column(children: [
+      Row(children: [
+        cell('الحساب', flex: 2, bg: head, color: const Color(0xFF0D5FB8), al: cs),
+        cell('إيرادات', bg: head, color: const Color(0xFF0D5FB8)),
+        cell('خصوم', bg: head, color: const Color(0xFF0D5FB8)),
       ]),
-    );
+      for (var i = 0; i < rows.length; i++)
+        Container(
+          color: Colors.white,
+          child: Row(children: [
+            cell(rows[i].$1,
+                flex: 2, color: i < revCount ? kBlue : red, al: cs),
+            cell(i < revCount ? _money(rows[i].$2) : '',
+                color: kBlue, size: 15),
+            cell(i < revCount ? '' : _money(rows[i].$3),
+                color: red, size: 15),
+          ]),
+        ),
+      Row(children: [
+        cell('المجموع', flex: 2, bg: total, al: cs),
+        cell(_money(totRev), bg: total, color: kBlue, size: 15),
+        cell(_money(totDeb), bg: total, color: red, size: 15),
+      ]),
+      Container(
+        color: Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+        child: Row(children: [
+          Text('صافي الأرباح',
+              style: TextStyle(
+                  color: Colors.green.shade800,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500)),
+          const Spacer(),
+          Text(_money(net),
+              style: TextStyle(
+                  fontSize: 22,
+                  color: net >= 0 ? Colors.green.shade800 : red)),
+        ]),
+      ),
+    ]);
   }
 }
 
@@ -11019,30 +11026,48 @@ class _MovementSummaryPageState extends State<MovementSummaryPage> {
 
   Widget _cell(String label, double v, Color c) {
     return Expanded(
-      child: Column(children: [
-        Container(
-          width: double.infinity,
-          color: const Color(0xFFEDEDED),
-          padding: const EdgeInsets.symmetric(vertical: 9),
-          alignment: Alignment.center,
-          child: Text(label,
-              style: TextStyle(color: c, fontWeight: FontWeight.bold)),
-        ),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          alignment: Alignment.center,
-          child: Text(_money(v), style: TextStyle(color: c, fontSize: 16)),
-        ),
-      ]),
+      child: Container(
+        height: 128,
+        alignment: Alignment.center,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(label, style: TextStyle(color: c, fontSize: 16)),
+          const SizedBox(height: 12),
+          Text(_money(v),
+              style: TextStyle(
+                  color: c, fontSize: 28, fontWeight: FontWeight.w500)),
+        ]),
+      ),
     );
   }
 
+  Widget _vdiv() =>
+      Container(width: 1.2, height: 128, color: const Color(0xFFE3E6EC));
+
+  Widget _net(String label, double v) => Container(
+        decoration: const BoxDecoration(
+          color: Color(0xFFE8F5E9),
+          border: Border(top: BorderSide(color: Color(0xFFE3E6EC), width: 1.2)),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+        child: Row(children: [
+          Text(label,
+              style: TextStyle(
+                  color: Colors.green.shade800,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w500)),
+          const Spacer(),
+          Text(_money(v),
+              style: TextStyle(color: Colors.green.shade800, fontSize: 20)),
+        ]),
+      );
+
   Widget _box(List<Widget> rows) => Container(
-        margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+        margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(color: kBlue, width: 0.9),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: const Color(0xFFE3E6EC), width: 1.4),
         ),
         child: Column(children: rows),
       );
@@ -11098,8 +11123,6 @@ class _MovementSummaryPageState extends State<MovementSummaryPage> {
       }
     }
     final red = Colors.red.shade800;
-    final green = Colors.green.shade800;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('ملخص الحركة'),
@@ -11149,33 +11172,31 @@ class _MovementSummaryPageState extends State<MovementSummaryPage> {
           _box([
             Row(children: [
               _cell('المبيعات', sales, kBlue),
-              Container(width: 0.8, height: 70, color: kBlue),
+              _vdiv(),
               _cell('مرتجع المبيعات', salesRet, red),
             ]),
-            Row(children: [_cell('صافي المبيعات', sales - salesRet, green)]),
+            _net('صافي المبيعات', sales - salesRet),
           ]),
           _box([
             Row(children: [
               _cell('المشتريات', pur, kBlue),
-              Container(width: 0.8, height: 70, color: kBlue),
+              _vdiv(),
               _cell('مرتجع المشتريات', purRet, red),
             ]),
-            Row(children: [_cell('صافي المشتريات', pur - purRet, green)]),
+            _net('صافي المشتريات', pur - purRet),
           ]),
           _box([
             Row(children: [
               _cell('المدفوعات', payments, kBlue),
-              Container(width: 0.8, height: 70, color: kBlue),
+              _vdiv(),
               _cell('المقبوضات', receipts, red),
             ]),
-            Row(children: [
-              _cell('صافي النقدية', receipts - payments, green)
-            ]),
+            _net('صافي النقدية', receipts - payments),
           ]),
           _box([
             Row(children: [
               _cell('قيمة البضاعة المتوفرة', widget.stockValue, kBlue),
-              Container(width: 0.8, height: 70, color: kBlue),
+              _vdiv(),
               _cell('المصاريف', expenses, red),
             ]),
           ]),
