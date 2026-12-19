@@ -448,6 +448,338 @@ Future<Map<String, dynamic>?> pickFromList(
   );
 }
 
+/// شاشة الاستعلام عن السعر (باركود أو اسم المادة)
+class PriceCheckPage extends StatefulWidget {
+  final List<Map<String, dynamic>> items;
+  final double Function(int id) stockOf;
+  final String shopName;
+  const PriceCheckPage({
+    super.key,
+    required this.items,
+    required this.stockOf,
+    required this.shopName,
+  });
+
+  @override
+  State<PriceCheckPage> createState() => _PriceCheckPageState();
+}
+
+class _PriceCheckPageState extends State<PriceCheckPage> {
+  final _bar = TextEditingController();
+  final _name = TextEditingController();
+  final _barFocus = FocusNode();
+  Map<String, dynamic>? _item;
+  String _msg = '';
+
+  @override
+  void dispose() {
+    _bar.dispose();
+    _name.dispose();
+    _barFocus.dispose();
+    super.dispose();
+  }
+
+  List<Map<String, dynamic>> _matches(String q) {
+    final t = q.trim().toLowerCase();
+    if (t.isEmpty) return [];
+    return widget.items
+        .where((it) =>
+            it['name'].toString().toLowerCase().contains(t) ||
+            (it['barcode'] ?? '').toString().toLowerCase().contains(t))
+        .toList();
+  }
+
+  void _show(Map<String, dynamic>? it, {String msg = ''}) {
+    setState(() {
+      _item = it;
+      _msg = msg;
+    });
+  }
+
+  void _byBarcode(String code) {
+    final c = code.trim();
+    if (c.isEmpty) return;
+    final i = widget.items.indexWhere((x) => (x['barcode'] ?? '').toString() == c);
+    if (i == -1) {
+      _show(null, msg: 'لا توجد مادة بهذا الباركود');
+    } else {
+      _name.clear();
+      _show(widget.items[i]);
+    }
+  }
+
+  void _byName() {
+    final m = _matches(_name.text);
+    if (m.isEmpty) {
+      if (_name.text.trim().isNotEmpty) _show(null, msg: 'لا توجد مادة مطابقة');
+    } else if (m.length == 1) {
+      _show(m.first);
+    } else {
+      _pickFromMatches(m);
+    }
+  }
+
+  Future<void> _pickFromMatches(List<Map<String, dynamic>> list) async {
+    final it = await pickFromList(
+      context,
+      title: 'اختيار المادة',
+      list: list,
+      titleOf: (i) => i['name'].toString(),
+      subtitleOf: (i) => (i['barcode'] ?? '').toString(),
+    );
+    if (it != null) {
+      _name.text = it['name'].toString();
+      _show(it);
+    }
+  }
+
+  Future<void> _scan() async {
+    final c = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const BarcodeScannerPage(
+            title: 'مسح باركود المادة', single: true),
+      ),
+    );
+    if (c != null) {
+      _bar.text = c;
+      _byBarcode(c);
+    }
+  }
+
+  InputDecoration _dec(String hint, {Widget? prefix, Widget? suffix}) =>
+      InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: Color(0xFF9AA0A6)),
+        prefixIcon: prefix,
+        suffixIcon: suffix,
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(vertical: 16),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFFD5D9E0)),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: Color(0xFFD5D9E0)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: kBlue, width: 1.8),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final it = _item;
+    final hasText = _name.text.isNotEmpty;
+    final List<Map<String, dynamic>> sugg = hasText && it == null
+        ? _matches(_name.text).take(5).toList()
+        : <Map<String, dynamic>>[];
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF3F5F9),
+        appBar: AppBar(
+          backgroundColor: kBlue,
+          foregroundColor: Colors.white,
+          elevation: 2,
+          title: Text(widget.shopName),
+        ),
+        body: ListView(
+          children: [
+            Container(
+              color: kBlue,
+              height: 150,
+              alignment: Alignment.center,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.cloud_outlined, color: Colors.white, size: 64),
+                const SizedBox(height: 4),
+                Text(widget.shopName,
+                    style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1)),
+              ]),
+            ),
+            Container(
+              margin: const EdgeInsets.fromLTRB(14, 16, 14, 0),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: const Color(0xFFE3E6EC)),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('الباركود',
+                    style: TextStyle(color: Color(0xFF5F6368), fontSize: 14)),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _bar,
+                  focusNode: _barFocus,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: _byBarcode,
+                  decoration: _dec('الباركود',
+                      prefix: const Icon(Icons.sell_outlined,
+                          color: Color(0xFF8A8F98)),
+                      suffix: IconButton(
+                          icon: const Icon(Icons.qr_code_scanner, color: kBlue),
+                          onPressed: _scan)),
+                ),
+                const SizedBox(height: 14),
+                const Text('أدخل اسم المادة',
+                    style: TextStyle(color: Color(0xFF5F6368), fontSize: 14)),
+                const SizedBox(height: 6),
+                TextField(
+                  controller: _name,
+                  textInputAction: TextInputAction.search,
+                  onChanged: (_) => setState(() {
+                    _item = null;
+                    _msg = '';
+                  }),
+                  onSubmitted: (_) => _byName(),
+                  decoration: _dec('أدخل اسم المادة',
+                      prefix: const Icon(Icons.search, color: Color(0xFF8A8F98)),
+                      suffix: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                                icon: const Icon(Icons.keyboard_arrow_down,
+                                    color: kBlue),
+                                onPressed: () => _pickFromMatches(
+                                    _name.text.trim().isEmpty
+                                        ? widget.items
+                                        : _matches(_name.text))),
+                            IconButton(
+                                icon: const Icon(Icons.search, color: kBlue),
+                                onPressed: _byName),
+                            IconButton(
+                                icon: const Icon(Icons.close,
+                                    color: Color(0xFF8A8F98)),
+                                onPressed: () {
+                                  _name.clear();
+                                  _bar.clear();
+                                  _show(null);
+                                }),
+                          ])),
+                ),
+                if (sugg.isNotEmpty)
+                  Container(
+                    margin: const EdgeInsets.only(top: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF7F7F7),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFE3E6EC)),
+                    ),
+                    child: Column(children: [
+                      for (var i = 0; i < sugg.length; i++) ...[
+                        if (i > 0) const Divider(height: 1),
+                        InkWell(
+                          onTap: () {
+                            _name.text = sugg[i]['name'].toString();
+                            FocusScope.of(context).unfocus();
+                            _show(sugg[i]);
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 11),
+                            child: Align(
+                                alignment: Alignment.centerRight,
+                                child: Text(sugg[i]['name'].toString())),
+                          ),
+                        ),
+                      ],
+                    ]),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 22),
+            if (it != null) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Text(it['name'].toString(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontSize: 19, fontWeight: FontWeight.w600)),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(vertical: 22),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFCEAEA),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                alignment: Alignment.center,
+                child: Text(_fmt(_n(it['price'])),
+                    style: const TextStyle(
+                        color: Color(0xFFC62828),
+                        fontSize: 44,
+                        fontWeight: FontWeight.w600)),
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(children: [
+                  if (_n(it['wholesale']) > 0)
+                    Expanded(
+                        child: _info('سعر الجملة', _fmt(_n(it['wholesale'])))),
+                  if (_n(it['wholesale']) > 0) const SizedBox(width: 8),
+                  Expanded(
+                      child: _info(
+                          'المتوفر',
+                          '${_fmt(widget.stockOf((it['id'] as num).toInt()))} ${it['unit'] ?? ''}')),
+                ]),
+              ),
+              const SizedBox(height: 14),
+            ] else if (_msg.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(_msg,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        color: Color(0xFFC62828),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600)),
+              ),
+            Center(
+              child: Container(
+                width: 190,
+                height: 190,
+                margin: const EdgeInsets.only(top: 6, bottom: 24),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEAEEF4),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(Icons.shopping_cart, color: kBlue, size: 130),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _info(String label, String value) => Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE3E6EC)),
+        ),
+        child: Column(children: [
+          Text(label,
+              style: const TextStyle(color: Color(0xFF5F6368), fontSize: 12)),
+          const SizedBox(height: 2),
+          Text(value,
+              style:
+                  const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        ]),
+      );
+}
+
 /// زر مربع بأيقونة (شاشة رئيسية)
 class HomeTile extends StatelessWidget {
   final IconData icon;
@@ -3122,86 +3454,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // ───────────────────────── استعلامات وأدوات ─────────────────────────
 
   void _priceQuery() {
-    final q = TextEditingController();
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) {
-          final t = q.text.trim().toLowerCase();
-          final res = _items.where((it) {
-            if (t.isEmpty) return false;
-            return it['name'].toString().toLowerCase().contains(t) ||
-                (it['barcode'] ?? '').toString().toLowerCase().contains(t);
-          }).take(20).toList();
-          return AlertDialog(
-            title: const Text('الاستعلام عن سعر مادة'),
-            content: SizedBox(
-              width: double.maxFinite,
-              height: 360,
-              child: Column(children: [
-                TextField(
-                  controller: q,
-                  autofocus: true,
-                  onChanged: (_) => setD(() {}),
-                  decoration: InputDecoration(
-                    hintText: 'اسم المادة أو الباركود',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: IconButton(
-                      icon: const Icon(Icons.qr_code_scanner),
-                      onPressed: () async {
-                        final c = await Navigator.push<String>(
-                          ctx,
-                          MaterialPageRoute(
-                            builder: (_) => const BarcodeScannerPage(
-                                title: 'مسح باركود المادة', single: true),
-                          ),
-                        );
-                        if (c != null) setD(() => q.text = c);
-                      },
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: res.isEmpty
-                      ? Center(
-                          child: Text(t.isEmpty
-                              ? 'اكتب اسم المادة'
-                              : 'لا توجد مادة مطابقة'))
-                      : ListView(children: [
-                          for (final it in res)
-                            Card(
-                              child: Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(it['name'].toString(),
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15)),
-                                    const SizedBox(height: 4),
-                                    Text('سعر البيع: ${_money(_n(it['price']))}'
-                                        '${_n(it['wholesale']) > 0 ? '   |   جملة: ${_money(_n(it['wholesale']))}' : ''}'),
-                                    Text(
-                                        'سعر الشراء: ${_money(_n(it['cost']))}'),
-                                    Text(
-                                        'المتوفر: ${_fmt(_itemStockTotal((it['id'] as num).toInt()))} ${it['unit']}'),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ]),
-                ),
-              ]),
-            ),
-            actions: [
-              TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('إغلاق')),
-            ],
-          );
-        },
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PriceCheckPage(
+          items: _items,
+          stockOf: _itemStockTotal,
+          shopName: _shopName,
+        ),
       ),
     );
   }
