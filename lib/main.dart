@@ -785,7 +785,7 @@ class HomeTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final Color color;
+  final Color? colorOrNull;
   final bool soft; // أيقونة داخل دائرة فاتحة وإطار رمادي ناعم
 
   const HomeTile({
@@ -793,12 +793,13 @@ class HomeTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.color = kBlue,
-    this.soft = false,
-  });
+    Color? color,
+    this.soft = true,
+  }) : colorOrNull = color;
 
   @override
   Widget build(BuildContext context) {
+    final color = colorOrNull ?? _SectionColor.of(context);
     if (soft) {
       return InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -866,12 +867,33 @@ class HomeTile extends StatelessWidget {
   }
 }
 
-/// قسم بعنوان أزرق وأزرار في عمودين
+/// لون القسم (يرثه HomeTile إن لم يحدد لوناً)
+class _SectionColor extends InheritedWidget {
+  final Color color;
+  const _SectionColor({required this.color, required super.child});
+  static Color of(BuildContext c) =>
+      c.dependOnInheritedWidgetOfExactType<_SectionColor>()?.color ?? kBlue;
+  @override
+  bool updateShouldNotify(_SectionColor o) => o.color != color;
+}
+
+/// قسم: بطاقة بيضاء مدورة، عنوان مع أيقونة، وأزرار بدوائر ملونة في عمودين
 class BlueSection extends StatelessWidget {
   final String title;
   final List<Widget> tiles;
 
   const BlueSection({super.key, required this.title, required this.tiles});
+
+  static (IconData, Color) _style(String t) {
+    if (t.contains('إنشاء')) return (Icons.add_circle_outline, kBlue);
+    if (t.contains('استعراض')) return (Icons.receipt_long_outlined, const Color(0xFF00897B));
+    if (t.contains('المواد')) return (Icons.inventory_2_outlined, const Color(0xFF6A1B9A));
+    if (t.contains('الاستعلام')) return (Icons.manage_search, const Color(0xFF00838F));
+    if (t.contains('الحسابات')) return (Icons.groups_outlined, kBlue);
+    if (t.contains('الديون')) return (Icons.account_balance_wallet_outlined, kBlue);
+    if (t.contains('التقارير')) return (Icons.bar_chart, const Color(0xFFE65100));
+    return (Icons.settings_outlined, const Color(0xFF455A64));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -887,31 +909,35 @@ class BlueSection extends StatelessWidget {
         ]),
       ));
     }
-    return Container(
-      margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: kBlue),
+    final st = _style(title);
+    return _SectionColor(
+      color: st.$2,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+        padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: const Color(0xFFE3E6EC)),
+        ),
+        child: Column(children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+            child: Row(children: [
+              Icon(st.$1, color: st.$2, size: 26),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(title,
+                    style: const TextStyle(
+                        color: Color(0xFF202124),
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600)),
+              ),
+            ]),
+          ),
+          Column(children: rows),
+        ]),
       ),
-      child: Column(children: [
-        Container(
-          width: double.infinity,
-          color: kBlue,
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          child: Text(title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold)),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(8),
-          child: Column(children: rows),
-        ),
-      ]),
     );
   }
 }
@@ -7168,7 +7194,7 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
         );
 
     HomeTile t(IconData icon, String label, VoidCallback fn, {Color? c}) =>
-        HomeTile(icon: icon, label: label, onTap: fn, color: c ?? kBlue);
+        HomeTile(icon: icon, label: label, onTap: fn, color: c);
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -7266,13 +7292,11 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
         ]),
         BlueSection(title: 'الديون والمستحقات', tiles: [
           HomeTile(
-              soft: true,
               icon: Icons.south_east,
               label: 'الديون (لنا)',
               color: const Color(0xFFC62828),
               onTap: () => _openDebts(tab: 0)),
           HomeTile(
-              soft: true,
               icon: Icons.north_west,
               label: 'المستحقات (علينا)',
               color: const Color(0xFF2E7D32),
