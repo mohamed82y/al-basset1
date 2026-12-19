@@ -782,6 +782,124 @@ class _PriceCheckPageState extends State<PriceCheckPage> {
       );
 }
 
+/// عقدة في شجرة الحسابات
+class TreeNode {
+  final String label;
+  final Map<String, dynamic>? acc;
+  double? amount;
+  final List<TreeNode> children;
+  TreeNode(this.label, {this.acc, this.amount, List<TreeNode>? children})
+      : children = children ?? [];
+}
+
+/// شاشة شجرة الحسابات (توسيع / طي)
+class AccountsTreePage extends StatefulWidget {
+  final TreeNode root;
+  final void Function(Map<String, dynamic> acc) onOpen;
+  const AccountsTreePage({super.key, required this.root, required this.onOpen});
+
+  @override
+  State<AccountsTreePage> createState() => _AccountsTreePageState();
+}
+
+class _AccountsTreePageState extends State<AccountsTreePage> {
+  final Set<TreeNode> _open = {};
+
+  void _collect(TreeNode n, Set<TreeNode> out) {
+    if (n.children.isNotEmpty) out.add(n);
+    for (final c in n.children) {
+      _collect(c, out);
+    }
+  }
+
+  bool get _allOpen {
+    final all = <TreeNode>{};
+    _collect(widget.root, all);
+    return all.every(_open.contains);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _open.add(widget.root);
+  }
+
+  List<Widget> _rows(TreeNode n, int depth) {
+    final hasKids = n.children.isNotEmpty;
+    final open = _open.contains(n);
+    final out = <Widget>[
+      InkWell(
+        onTap: () {
+          if (hasKids) {
+            setState(() => open ? _open.remove(n) : _open.add(n));
+          } else if (n.acc != null) {
+            widget.onOpen(n.acc!);
+          }
+        },
+        child: Container(
+          padding: EdgeInsetsDirectional.only(
+              start: 12.0 + depth * 20, end: 14, top: 14, bottom: 14),
+          child: Row(children: [
+            SizedBox(
+              width: 24,
+              child: Text(hasKids ? (open ? '-' : '+') : '',
+                  style: const TextStyle(
+                      fontSize: 20, fontWeight: FontWeight.w500)),
+            ),
+            Expanded(
+              child: Text(n.label,
+                  style: TextStyle(
+                      fontSize: 17,
+                      color: const Color(0xFF3C4043),
+                      fontWeight:
+                          depth <= 1 ? FontWeight.w600 : FontWeight.normal)),
+            ),
+            if (n.amount != null && (n.acc != null || n.amount!.abs() > 0.004))
+              Text(_money(n.amount!),
+                  style: const TextStyle(
+                      fontSize: 14, color: Color(0xFF5F6368))),
+          ]),
+        ),
+      ),
+    ];
+    if (hasKids && open) {
+      for (final c in n.children) {
+        out.addAll(_rows(c, depth + 1));
+      }
+    }
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF3F5F9),
+        appBar: AppBar(
+          title: const Text('شجرة الحسابات'),
+          actions: [
+            TextButton(
+              onPressed: () => setState(() {
+                if (_allOpen) {
+                  _open
+                    ..clear()
+                    ..add(widget.root);
+                } else {
+                  _collect(widget.root, _open);
+                }
+              }),
+              child: Text(_allOpen ? 'طي الكل' : 'توسيع الكل',
+                  style: const TextStyle(color: Colors.white, fontSize: 16)),
+            ),
+          ],
+        ),
+        body: ListView(children: _rows(widget.root, 0)),
+      ),
+    );
+  }
+}
+
 /// زر مربع بأيقونة (شاشة رئيسية)
 class HomeTile extends StatelessWidget {
   final IconData icon;
@@ -6698,6 +6816,97 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
     }
   }
 
+  /// بناء شجرة الحسابات من الحسابات الفعلية
+  TreeNode _buildAccountsTree() {
+    TreeNode leaf(Map<String, dynamic> a) => TreeNode(
+        a['name'].toString(),
+        acc: a,
+        amount: _n(a['balance']));
+    TreeNode group(String label, Iterable<Map<String, dynamic>> accs) {
+      final n = TreeNode(label, children: accs.map(leaf).toList());
+      n.amount = n.children.fold<double>(0, (t, c) => t + (c.amount ?? 0));
+      return n;
+    }
+
+    TreeNode branch(String label, List<TreeNode> kids) {
+      final n = TreeNode(label, children: kids);
+      n.amount = kids.fold<double>(0, (t, c) => t + (c.amount ?? 0));
+      return n;
+    }
+
+    final used = <String>{};
+    List<Map<String, dynamic>> pick(bool Function(Map<String, dynamic>) f) {
+      final out = <Map<String, dynamic>>[];
+      for (final a in _accounts) {
+        final c = a['code'].toString();
+        if (used.contains(c) || !f(a)) continue;
+        used.add(c);
+        out.add(a);
+      }
+      return out;
+    }
+
+    String code(Map<String, dynamic> a) => a['code'].toString();
+    final cash = pick((a) => code(a).startsWith('11'));
+    final stock = pick((a) => code(a) == kInventory);
+    final cust = pick((a) => a['party'] == 'customer');
+    final custMain = pick((a) => code(a) == '1201');
+    final otherAssets = pick((a) => a['type'] == 'أصول');
+    final supp = pick((a) => a['party'] == 'supplier');
+    final suppMain = pick((a) => code(a) == '2101');
+    final tax = pick((a) => code(a) == kTax);
+    final otherLiab = pick((a) => a['type'] == 'خصوم');
+    final income = pick((a) => a['type'] == 'إيرادات');
+    final cogs = pick((a) => code(a) == kCogs || code(a) == kCashDiff);
+    final exp = pick((a) => a['type'] == 'مصروفات');
+    final rest = pick((_) => true);
+
+    TreeNode part(String label, List<Map<String, dynamic>> l) =>
+        group(label, l);
+
+    final current = branch('الأصول المتداولة (قصيرة الأمد)', [
+      if (cash.isNotEmpty) part('الصناديق والبنوك', cash),
+      if (stock.isNotEmpty) part('المخزون', stock),
+      if (custMain.isNotEmpty || cust.isNotEmpty)
+        part('الزبائن', [...custMain, ...cust]),
+      if (otherAssets.isNotEmpty) part('أصول أخرى', otherAssets),
+    ]);
+    final currentLiab = branch('الخصوم المتداولة (قصيرة الأمد)', [
+      if (suppMain.isNotEmpty || supp.isNotEmpty)
+        part('الموردون', [...suppMain, ...supp]),
+      if (tax.isNotEmpty) part('الضرائب', tax),
+      if (otherLiab.isNotEmpty) part('خصوم أخرى', otherLiab),
+    ]);
+    return TreeNode('شجرة الحسابات', children: [
+      branch('الأصول', [
+        TreeNode('الأصول الثابتة (طويلة الأمد)'),
+        current,
+      ]),
+      branch('الخصوم', [
+        TreeNode('الخصوم الثابتة (طويلة الأمد)'),
+        currentLiab,
+      ]),
+      part('الإيرادات', income),
+      branch('المصروفات', [
+        if (cogs.isNotEmpty) part('تكلفة البضاعة وفروق الجرد', cogs),
+        if (exp.isNotEmpty) part('مصاريف تشغيلية', exp),
+        if (rest.isNotEmpty) part('حسابات أخرى', rest),
+      ]),
+    ]);
+  }
+
+  void _openAccountsTree() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AccountsTreePage(
+          root: _buildAccountsTree(),
+          onOpen: (acc) => _openStatement(acc),
+        ),
+      ),
+    );
+  }
+
   void _openAccounts(String kind) {
     setState(() {
       _accKind = kind;
@@ -7492,6 +7701,7 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
           t(Icons.account_balance_outlined, 'الصناديق والبنوك',
               () => _openAccounts('cash')),
           t(Icons.swap_vert, 'المصاريف والإيرادات', () => _openAccounts('pl')),
+          t(Icons.account_tree_outlined, 'شجرة الحسابات', _openAccountsTree),
           t(Icons.list_alt, 'قائمة كل الحسابات', () => _openAccounts('all')),
         ]),
         BlueSection(title: 'الديون والمستحقات', tiles: [
