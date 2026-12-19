@@ -40,3 +40,7 @@ ios/Flutter/Generated.xcconfig
 ios/Flutter/flutter_export_environment.sh
 auto_sync.ps1
 start_sync.bat
+
+# Android-only app
+ios/
+web/
