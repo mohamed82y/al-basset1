@@ -7780,63 +7780,89 @@ class _InvoicePageState extends State<InvoicePage> {
   }
 
   /// نافذة بحث عن صنف بالاسم أو الباركود. تعيد رقم الصنف أو null.
+  /// قائمة اختيار المادة: فقاعة صغيرة (180) تحت حقل البحث ومزاحة لليسار، 5 نتائج كحد أقصى
   Future<int?> _pickItem(int current) {
     final q = TextEditingController();
     return showDialog<int>(
       context: context,
+      barrierColor: Colors.black26,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) {
           final t = q.text.trim().toLowerCase();
-          final res = widget.items.where((it) {
-            if (t.isEmpty) return true;
-            return it['name'].toString().toLowerCase().contains(t) ||
-                (it['barcode'] ?? '').toString().toLowerCase().contains(t);
-          }).toList();
-          return AlertDialog(
-            title: const Text('اختيار الصنف'),
-            content: SizedBox(
-              width: double.maxFinite,
-              height: 380,
-              child: Column(
-                children: [
-                  TextField(
-                    controller: q,
-                    autofocus: true,
-                    onChanged: (_) => setD(() {}),
-                    decoration: const InputDecoration(
-                      hintText: 'ابحث بالاسم أو الباركود...',
-                      prefixIcon: Icon(Icons.search),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: res.isEmpty
-                        ? const Center(child: Text('لا توجد أصناف مطابقة'))
-                        : ListView.builder(
-                            itemCount: res.length,
-                            itemBuilder: (c, i) {
-                              final it = res[i];
-                              final id = (it['id'] as num).toInt();
-                              final bc = (it['barcode'] ?? '').toString();
-                              return ListTile(
-                                dense: true,
-                                selected: id == current,
-                                title: Text(it['name'].toString()),
-                                subtitle: bc.isEmpty ? null : Text(bc),
-                                trailing: Text(_fmt(_defaultPrice(id))),
-                                onTap: () => Navigator.pop(ctx, id),
-                              );
-                            },
+          final shown = widget.items
+              .where((it) {
+                if (t.isEmpty) return true;
+                return it['name'].toString().toLowerCase().contains(t) ||
+                    (it['barcode'] ?? '').toString().toLowerCase().contains(t);
+              })
+              .take(5)
+              .toList();
+          return Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: EdgeInsets.only(
+                  left: 40, top: MediaQuery.of(ctx).padding.top + 92),
+              child: SizedBox(
+                width: 180,
+                child: Material(
+                  elevation: 6,
+                  color: const Color(0xFFF7F7F7),
+                  borderRadius: BorderRadius.circular(4),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 4, 10, 0),
+                        child: TextField(
+                          controller: q,
+                          autofocus: true,
+                          onChanged: (_) => setD(() {}),
+                          style: const TextStyle(fontSize: 14),
+                          decoration: const InputDecoration(
+                            hintText: 'بحث',
+                            isDense: true,
+                            prefixIcon: Icon(Icons.search, size: 18),
+                            prefixIconConstraints:
+                                BoxConstraints(minWidth: 28, minHeight: 28),
                           ),
+                        ),
+                      ),
+                      if (shown.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: Text('لا توجد مواد',
+                              style: TextStyle(fontSize: 14)),
+                        ),
+                      for (var k = 0; k < shown.length; k++) ...[
+                        Divider(
+                            height: 2,
+                            thickness: 1.5,
+                            color: Colors.grey.shade300),
+                        InkWell(
+                          onTap: () =>
+                              Navigator.pop(ctx, (shown[k]['id'] as num).toInt()),
+                          child: Container(
+                            width: double.infinity,
+                            color: (shown[k]['id'] as num).toInt() == current
+                                ? const Color(0xFFE3EEFC)
+                                : null,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 14, vertical: 10),
+                            child: Text(
+                              shown[k]['name'].toString(),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 15),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-            actions: [
-              TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('إلغاء')),
-            ],
           );
         },
       ),
