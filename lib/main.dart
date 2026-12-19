@@ -233,6 +233,7 @@ class FormShell extends StatelessWidget {
   final List<Widget> children;
   final VoidCallback onSave;
   final String saveLabel;
+  final List<Widget>? actions;
 
   const FormShell({
     super.key,
@@ -240,12 +241,13 @@ class FormShell extends StatelessWidget {
     required this.children,
     required this.onSave,
     this.saveLabel = 'حفظ وإنهاء',
+    this.actions,
   });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(title: Text(title), actions: actions),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         children: children,
@@ -3574,7 +3576,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
-  void _openItemMovement() {
+  void _openItemMovement({Map<String, dynamic>? item}) {
     if (_items.isEmpty) {
       _showMsg('لا توجد أصناف');
       return;
@@ -3583,6 +3585,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context,
       MaterialPageRoute(
         builder: (_) => ItemMovementPage(
+          initial: item,
           items: _items,
           invoices: _invoices,
           moves: _moves,
@@ -5894,7 +5897,10 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
 
   // ───────────────────────── الأصناف ─────────────────────────
 
-  void _openItemDialog({Map<String, dynamic>? item}) {
+  void _openItemDialog(
+      {Map<String, dynamic>? item,
+      List<Map<String, dynamic>>? siblings,
+      bool replace = false}) {
     final nameCtrl =
         TextEditingController(text: item?['name']?.toString() ?? '');
     final unitCtrl =
@@ -5918,17 +5924,16 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
     final factorCtrl = TextEditingController(
         text: _n(item?['factor']) > 0 ? _fmt(_n(item?['factor'])) : '');
     var grp = (item?['group'] ?? '').toString();
+    Map<String, dynamic>? current = item;
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (ctx) => FormShell(
-          title: item == null ? 'مادة جديدة' : 'تعديل المادة',
-          onSave: () {
+    final route = MaterialPageRoute(
+        builder: (ctx) {
+          bool save() {
+            final item = current;
             final name = nameCtrl.text.trim();
             if (name.isEmpty) {
               _showMsg('أدخل اسم المادة');
-              return;
+              return false;
             }
             final unit =
                 unitCtrl.text.trim().isEmpty ? 'قطعة' : unitCtrl.text.trim();
@@ -5937,17 +5942,17 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
                 _items.any((x) =>
                     x != item && (x['barcode'] ?? '').toString() == bar)) {
               _showMsg('هذا الباركود مستخدم لمادة أخرى');
-              return;
+              return false;
             }
             final unit2 = unit2Ctrl.text.trim();
             final factor = _parse(factorCtrl.text);
             if (unit2.isNotEmpty && factor <= 0) {
               _showMsg('أدخل عدد الوحدات الأساسية داخل ${unit2Ctrl.text.trim()}');
-              return;
+              return false;
             }
             setState(() {
               if (item == null) {
-                _items.add({
+                final nm = {
                   'id': _newId(),
                   'name': name,
                   'unit': unit,
@@ -5960,7 +5965,9 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
                   'group': grp,
                   'unit2': unit2,
                   'factor': unit2.isEmpty ? 0.0 : factor,
-                });
+                };
+                _items.add(nm);
+                current = nm;
               } else {
                 item['name'] = name;
                 item['unit'] = unit;
@@ -5976,11 +5983,75 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
               }
             });
             _saveData();
-            Navigator.pop(ctx);
+            return true;
+          }
+
+          void go(int delta) {
+            final list = siblings ?? _items;
+            final cur = current;
+            final i = cur == null ? -1 : list.indexOf(cur);
+            final j = i + delta;
+            if (cur == null || j < 0 || j >= list.length) {
+              _showMsg(delta > 0 ? 'هذه آخر مادة' : 'هذه أول مادة');
+              return;
+            }
+            if (!save()) return;
+            _openItemDialog(
+                item: list[j], siblings: siblings, replace: true);
+          }
+
+          return FormShell(
+          title: current == null ? 'مادة جديدة' : nameCtrl.text.trim().isEmpty ? 'تعديل المادة' : nameCtrl.text.trim(),
+          actions: [
+            if (current != null) ...[
+              TextButton(
+                  onPressed: () => go(-1),
+                  child: const Text('السابق',
+                      style: TextStyle(color: Colors.white))),
+              TextButton(
+                  onPressed: () => go(1),
+                  child: const Text('التالي',
+                      style: TextStyle(color: Colors.white))),
+            ],
+          ],
+          onSave: () async {
+            if (!save()) return;
+            final choice = await showDialog<String>(
+              context: ctx,
+              builder: (dc) => Directionality(
+                textDirection: TextDirection.rtl,
+                child: SimpleDialog(
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(6)),
+                  children: [
+                    for (final o in const [
+                      ('new', 'فتح نافذة جديدة'),
+                      ('close', 'إغلاق النافذة الحالية فقط'),
+                      ('stay', 'البقاء ضمن النافذة الحالية'),
+                    ])
+                      SimpleDialogOption(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 24, vertical: 14),
+                        onPressed: () => Navigator.pop(dc, o.$1),
+                        child:
+                            Text(o.$2, style: const TextStyle(fontSize: 16)),
+                      ),
+                  ],
+                ),
+              ),
+            );
+            if (!ctx.mounted) return;
+            if (choice == 'new') {
+              _openItemDialog(replace: true);
+            } else if (choice == 'stay') {
+              setState(() {});
+            } else {
+              Navigator.pop(ctx);
+            }
           },
           children: [
             FormSection(title: 'بيانات المادة', children: [
-              tfRow('اسم المادة', nameCtrl, autofocus: item == null),
+              tfRow('اسم المادة', nameCtrl, autofocus: current == null),
               tfRow(
                 'الباركود',
                 barCtrl,
@@ -6038,9 +6109,13 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
               ),
             ]),
           ],
-        ),
-      ),
-    );
+        );
+        });
+    if (replace) {
+      Navigator.pushReplacement(context, route);
+    } else {
+      Navigator.push(context, route);
+    }
   }
 
   // ───────────────────────── الفواتير ─────────────────────────
@@ -6799,6 +6874,85 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
     );
   }
 
+  /// قائمة خيارات تظهر عند الضغط على بطاقة المادة
+  Future<void> _itemMenu(
+      Map<String, dynamic> it, List<Map<String, dynamic>> list) async {
+    final c = await showDialog<String>(
+      context: context,
+      builder: (dc) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SimpleDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+          children: [
+            for (final o in const [
+              ('open', 'فتح بطاقة المادة'),
+              ('move', 'استعراض حركة المادة'),
+              ('del', 'حذف هذه المادة'),
+            ])
+              SimpleDialogOption(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                onPressed: () => Navigator.pop(dc, o.$1),
+                child: Text(o.$2, style: const TextStyle(fontSize: 16)),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (c == 'open') {
+      _openItemDialog(item: it, siblings: list);
+    } else if (c == 'move') {
+      _openItemMovement(item: it);
+    } else if (c == 'del') {
+      await _deleteItem(it);
+    }
+  }
+
+  Future<void> _deleteItem(Map<String, dynamic> it) async {
+    if (!_can('delete')) {
+      _showMsg(
+          'صلاحيتك الحالية (${_currentUser?['role']}) لا تسمح بهذه العملية');
+      return;
+    }
+    final id = (it['id'] as num).toInt();
+    final inInvoice = _invoices.any((inv) =>
+        (inv['lines'] as List).any((l) => (l['itemId'] as num).toInt() == id));
+    final inMoves =
+        _moves.any((m) => (m['itemId'] as num?)?.toInt() == id);
+    if (inInvoice || inMoves) {
+      _showMsg('لا يمكن حذف مادة عليها حركة (فواتير أو جرد/تحويل)');
+      return;
+    }
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dc) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: AlertDialog(
+          title: const Text('حذف المادة'),
+          content: Text('هل تريد حذف "${it['name']}"؟'),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dc, false),
+                child: const Text('إلغاء')),
+            TextButton(
+                onPressed: () => Navigator.pop(dc, true),
+                child: const Text('حذف',
+                    style: TextStyle(color: Colors.red))),
+          ],
+        ),
+      ),
+    );
+    if (ok != true) return;
+    setState(() {
+      _items.remove(it);
+      _stock.removeWhere((k, v) => k.endsWith(':$id'));
+    });
+    await _saveData();
+    _showMsg('تم حذف المادة');
+  }
+
   Widget _itemsTab() {
     final q = _itemSearch.text.trim();
     final list = _items
@@ -6829,10 +6983,8 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
                     final unit = (it['unit'] ?? '').toString();
                     Widget box(String l, double v, {Color? color}) => Expanded(
                           child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            decoration: BoxDecoration(
-                              border: Border.all(color: Colors.grey.shade400),
-                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            color: const Color(0xFFF1F3F6),
                             child: Column(children: [
                               Text(l,
                                   style: const TextStyle(
@@ -6853,13 +7005,14 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
                             : ex == 1
                                 ? Colors.orange.shade50
                                 : Colors.white,
-                        border: Border.all(color: kBlue.withValues(alpha: 0.6)),
-                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(color: const Color(0xFFE3E6EC), width: 1.4),
+                        borderRadius: BorderRadius.circular(18),
                       ),
                       child: InkWell(
-                        onTap: () => _openItemDialog(item: it),
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => _itemMenu(it, list),
                         child: Padding(
-                          padding: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.all(14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -10165,9 +10318,11 @@ class ItemMovementPage extends StatefulWidget {
   final List<Map<String, dynamic>> moves;
   final List<Map<String, dynamic>> accounts;
   final Map<int, double> stock;
+  final Map<String, dynamic>? initial;
 
   const ItemMovementPage({
     super.key,
+    this.initial,
     required this.items,
     required this.invoices,
     required this.moves,
@@ -10188,7 +10343,7 @@ class _ItemMovementPageState extends State<ItemMovementPage> {
   @override
   void initState() {
     super.initState();
-    _item = widget.items.first;
+    _item = widget.initial ?? widget.items.first;
   }
 
   Future<void> _pick() async {
