@@ -885,14 +885,13 @@ class BlueSection extends StatelessWidget {
   const BlueSection({super.key, required this.title, required this.tiles});
 
   static (IconData, Color) _style(String t) {
-    if (t.contains('إنشاء')) return (Icons.add_circle_outline, kBlue);
-    if (t.contains('استعراض')) return (Icons.receipt_long_outlined, const Color(0xFF00897B));
-    if (t.contains('المواد')) return (Icons.inventory_2_outlined, const Color(0xFF6A1B9A));
-    if (t.contains('الاستعلام')) return (Icons.manage_search, const Color(0xFF00838F));
-    if (t.contains('الحسابات')) return (Icons.groups_outlined, kBlue);
-    if (t.contains('الديون')) return (Icons.account_balance_wallet_outlined, kBlue);
-    if (t.contains('التقارير')) return (Icons.bar_chart, const Color(0xFFE65100));
-    return (Icons.settings_outlined, const Color(0xFF455A64));
+    if (t.contains('استعراض')) return (Icons.list_alt, kBlue);
+    if (t.contains('المواد')) return (Icons.inventory_2_outlined, const Color(0xFF2E7D32));
+    if (t.contains('الاستعلام')) return (Icons.search, const Color(0xFFB85C00));
+    if (t.contains('الحسابات')) return (Icons.groups_outlined, const Color(0xFF0D5FB8));
+    if (t.contains('الديون')) return (Icons.account_balance_wallet_outlined, const Color(0xFF0D5FB8));
+    if (t.contains('التقارير')) return (Icons.bar_chart, const Color(0xFFB85C00));
+    return (Icons.settings_outlined, const Color(0xFF0D5FB8));
   }
 
   @override
@@ -7206,7 +7205,7 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
             decoration: BoxDecoration(
               color: kBlueDark,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Row(children: [
               stat('رصيد الصندوق', _money(_accBalance(kCash))),
@@ -7217,39 +7216,91 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
           ),
         ),
         InkWell(
+          borderRadius: BorderRadius.circular(16),
           onTap: _priceQuery,
           child: Container(
-            margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-            padding: const EdgeInsets.symmetric(vertical: 12),
+            margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 14),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: kBlue),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFE3E6EC), width: 1.4),
             ),
             child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.search, color: kBlue),
-                SizedBox(width: 8),
+                Icon(Icons.search, color: Color(0xFF8A8F98)),
+                SizedBox(width: 10),
                 Text('الاستعلام عن سعر مادة',
-                    style:
-                        TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+                    style: TextStyle(fontSize: 15, color: Color(0xFF8A8F98))),
               ],
             ),
           ),
         ),
-        BlueSection(title: 'إنشاء فواتير وسندات جديدة', tiles: [
-          t(Icons.note_add_outlined, 'فاتورة مبيعات جديدة',
-              () => _openInvoice(type: 'SALE')),
-          t(Icons.note_add_outlined, 'فاتورة مشتريات جديدة',
-              () => _openInvoice(type: 'PURCHASE')),
-          t(Icons.assignment_return_outlined, 'مرتجع مبيعات جديد',
-              () => _openInvoice(type: 'SALE_RETURN')),
-          t(Icons.assignment_return_outlined, 'مرتجع مشتريات جديد',
-              () => _openInvoice(type: 'PURCHASE_RETURN')),
-          t(Icons.receipt_long_outlined, 'سند جديد', _openVoucherDialog),
-          t(Icons.point_of_sale, 'إغلاق اليوم', () => _onMenu('dayclose')),
-        ]),
+        InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _openInvoice(type: 'SALE'),
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+            padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 16),
+            decoration: BoxDecoration(
+              color: kBlue,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.note_add_outlined, color: Colors.white, size: 26),
+                SizedBox(width: 12),
+                Text('فاتورة مبيعات جديدة',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+          child: Row(children: [
+            Expanded(
+                child: HomeTile(
+                    icon: Icons.shopping_cart_outlined,
+                    label: 'فاتورة مشتريات',
+                    onTap: () => _openInvoice(type: 'PURCHASE'))),
+            const SizedBox(width: 8),
+            Expanded(
+                child: HomeTile(
+                    icon: Icons.receipt_long_outlined,
+                    label: 'سند جديد',
+                    onTap: _openVoucherDialog)),
+            const SizedBox(width: 8),
+            Expanded(
+                child: HomeTile(
+                    icon: Icons.redo,
+                    label: 'مرتجع مبيعات',
+                    color: const Color(0xFFC62828),
+                    onTap: () => _openInvoice(type: 'SALE_RETURN'))),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+          child: Row(children: [
+            Expanded(
+                child: HomeTile(
+                    icon: Icons.redo,
+                    label: 'مرتجع مشتريات',
+                    color: const Color(0xFFC62828),
+                    onTap: () => _openInvoice(type: 'PURCHASE_RETURN'))),
+            const SizedBox(width: 8),
+            Expanded(
+                child: HomeTile(
+                    icon: Icons.point_of_sale,
+                    label: 'إغلاق اليوم',
+                    onTap: () => _onMenu('dayclose'))),
+            const SizedBox(width: 8),
+            const Expanded(child: SizedBox()),
+          ]),
+        ),
         BlueSection(title: 'استعراض الفواتير', tiles: [
           t(Icons.file_copy_outlined, 'استعراض المبيعات',
               () => _showInvoices('SALE')),
