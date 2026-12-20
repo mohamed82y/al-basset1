@@ -16,9 +16,8 @@ import 'package:url_launcher/url_launcher.dart';
 const String kSubUrl = 'https://qfplzujpskqudeqmoxth.supabase.co';
 const String kSubKey = 'sb_publishable_MPTCKMD-2o5mA8QjqTq7xQ_2C0t-jWP';
 
-/// رقم واتساب المالك للتفعيل بالصيغة الدولية بدون + (مثال: 970599000000).
-/// اتركه فارغاً ليفتح واتساب لاختيار جهة الاتصال يدوياً.
-const String kSupportPhone = '';
+/// رقم واتساب المالك للتفعيل بالصيغة الدولية بدون +
+const String kSupportPhone = '970599536509';
 
 /// مدة التجربة المجانية للجهاز الجديد
 const int kTrialDays = 30;
@@ -45,7 +44,27 @@ class SubService {
   static const _kCache = 'sub_cache';
   static const _secret = 'mhd-acc-sub-v1#7Qe2!rT9xLp4';
 
-  /// معرّف الجهاز: اسم الطراز (من device_info_plus) + رمز عشوائي يُحفظ على الجهاز.
+  static const _channel = MethodChannel('com.example.mohammed/device');
+
+  /// ANDROID_ID الدائم من كود الأندرويد (يبقى بعد حذف التطبيق وإعادة تثبيته).
+  /// يعيد null إذا تعذرت القراءة أو كانت القيمة غير صالحة.
+  static Future<String?> _androidId() async {
+    try {
+      final v = (await _channel.invokeMethod<String>('getAndroidId'))
+          ?.trim()
+          .toLowerCase();
+      if (v == null || v.length < 8) return null;
+      if (RegExp(r'^0+$').hasMatch(v)) return null;
+      if (v == '9774d56d682e549c') return null; // قيمة خاطئة معروفة في بعض الأجهزة
+      return v;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// معرّف الجهاز: طراز الهاتف + ANDROID_ID الثابت (مثال SM-A525F-9a8b7c6d5e4f1234).
+  /// الخطة البديلة فقط عند تعذر ANDROID_ID: رمز عشوائي يُحفظ على الجهاز.
+  /// معرّف محفوظ مسبقاً يبقى كما هو حتى لا تنكسر اشتراكات الأجهزة المسجلة.
   static Future<String> deviceId() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getString(_kId);
@@ -54,12 +73,21 @@ class SubService {
     try {
       model = (await DeviceInfoPlugin().androidInfo).model;
     } catch (_) {}
-    final clean = model.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').toUpperCase();
-    final head = clean.isEmpty ? 'DEV' : clean.substring(0, min(clean.length, 10));
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    final r = Random.secure();
-    final tail = List.generate(8, (_) => chars[r.nextInt(chars.length)]).join();
-    final id = '$head-$tail';
+    var clean = model.trim().toUpperCase().replaceAll(RegExp(r'\s+'), '-');
+    clean = clean.replaceAll(RegExp(r'[^A-Z0-9-]'), '');
+    if (clean.isEmpty) clean = 'DEV';
+    if (clean.length > 14) clean = clean.substring(0, 14);
+
+    final aid = await _androidId();
+    final String id;
+    if (aid != null) {
+      id = '$clean-$aid';
+    } else {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      final r = Random.secure();
+      final tail = List.generate(8, (_) => chars[r.nextInt(chars.length)]).join();
+      id = '$clean-$tail';
+    }
     await prefs.setString(_kId, id);
     return id;
   }
