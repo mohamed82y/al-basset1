@@ -40,6 +40,8 @@ android {
                 keyPassword = keyProps["keyPassword"] as String
                 storeFile = file(keyProps["storeFile"] as String)
                 storePassword = keyProps["storePassword"] as String
+                enableV1Signing = true
+                enableV2Signing = true
             }
         }
     }
