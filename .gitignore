@@ -44,3 +44,8 @@ start_sync.bat
 # Android-only app
 ios/
 web/
+
+# signing
+key.properties
+*.jks
+*.keystore
