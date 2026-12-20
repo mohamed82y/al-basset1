@@ -38,6 +38,20 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .empty{padding:16px;color:var(--mut);text-align:center}
 .note{font-size:12px;color:var(--mut);text-align:center;margin-top:16px}
 .hide{display:none}
+.tabs{display:flex;gap:8px;margin:12px 0 4px}
+.tabs button{flex:1;background:var(--card);color:var(--blue);border:1px solid var(--bd)}
+.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.tools input{flex:1;min-width:180px;padding:9px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);font:inherit}
+.chip{background:var(--card);color:var(--blue);border:1px solid var(--bd);padding:7px 12px;font-weight:500}
+.chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600}
+.b-ok{background:#e3f4e8;color:#1f7a3d}.b-exp{background:#fdeaea;color:#b3261e}.b-off{background:#eceff3;color:#55606c}
+.acts{display:flex;gap:4px;flex-wrap:wrap}
+.acts button{padding:5px 9px;font-size:12px;border-radius:5px}
+.acts .g{background:#2e9e4f}.acts .r{background:#d32f2f}.acts .o{background:#6b7785}.acts .p{background:#7b1fa2}
+.scroll{overflow-x:auto}
+.dev{font-family:ui-monospace,Consolas,monospace;font-size:12px;direction:ltr;text-align:right;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -61,12 +75,29 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 </div>
 
 <main id="app" class="hide">
+  <div class="tabs"><button id="tabOv" class="on">نظرة عامة</button><button id="tabSubs">الاشتراكات</button></div>
+  <div id="ovMsg" class="empty hide"></div>
+  <div id="tab-ov">
   <div class="grid" id="stats"></div>
   <section><h2>مبيعات آخر 7 أيام</h2><div class="bars" id="bars"></div></section>
   <section><h2>أعلى الديون على الزبائن</h2><div id="debtors"></div></section>
   <section><h2>آخر الفواتير</h2><div id="recent"></div></section>
   <section><h2>مواد قاربت على النفاد</h2><div id="low"></div></section>
   <div class="note">القراءة فقط: هذه الصفحة تعرض آخر بيانات رفعها التطبيق، ولا تعدّل شيئاً.</div>
+  </div>
+
+  <div id="tab-subs" class="hide">
+    <div class="grid" id="subStats"></div>
+    <div class="tools">
+      <input id="subQ" placeholder="بحث: معرّف الجهاز أو اسم المحل أو الهاتف">
+      <button class="chip on" data-f="all">الكل</button>
+      <button class="chip" data-f="active">فعّال</button>
+      <button class="chip" data-f="expired">منتهي</button>
+      <button class="chip" data-f="off">موقوف</button>
+    </div>
+    <section><h2>الأجهزة المسجلة</h2><div class="scroll" id="subTable"></div></section>
+    <div class="note">التمديد يبدأ من تاريخ الانتهاء الحالي إن كان ساري المفعول، وإلا من الآن (بتوقيت السيرفر).</div>
+  </div>
 </main>
 
 <script>
@@ -91,18 +122,100 @@ async function login(){
   }catch(e){ $('err').textContent = e.message; }
 }
 
+function H(){ return {apikey:$('key').value.trim(),Authorization:'Bearer '+token,'Content-Type':'application/json'}; }
+function U(){ return $('url').value.trim().replace(/\/$/,''); }
+
 async function load(){
-  const url = $('url').value.trim().replace(/\/$/,''), key = $('key').value.trim();
-  const r = await fetch(url+'/rest/v1/shop_data?id=eq.1&select=data,updated_at,updated_by',{headers:{apikey:key,Authorization:'Bearer '+token}});
-  if(!r.ok){ $('err').textContent='تعذر قراءة البيانات ('+r.status+')'; return; }
-  const rows = await r.json();
-  if(!rows.length || !rows[0].data){ $('err').textContent='لا توجد بيانات مرفوعة بعد. شغّل المزامنة من التطبيق أولاً.'; return; }
-  const d = JSON.parse(rows[0].data);
   $('login').classList.add('hide'); $('app').classList.remove('hide');
   $('refresh').classList.remove('hide'); $('logout').classList.remove('hide');
-  $('shop').textContent = d.shopName || 'لوحة المالك';
-  $('upd').textContent = 'آخر مزامنة: '+(rows[0].updated_at||'').replace('T',' ').slice(0,16)+(rows[0].updated_by?' - '+rows[0].updated_by:'');
-  render(d);
+  await Promise.all([loadOverview(), loadSubs()]);
+}
+
+async function loadOverview(){
+  $('ovMsg').classList.add('hide'); $('tab-ov').classList.remove('hide');
+  try{
+    const r = await fetch(U()+'/rest/v1/shop_data?id=eq.1&select=data,updated_at,updated_by',{headers:H()});
+    if(!r.ok) throw new Error('تعذر قراءة البيانات ('+r.status+')');
+    const rows = await r.json();
+    if(!rows.length || !rows[0].data) throw new Error('لا توجد بيانات مرفوعة بعد. شغّل المزامنة من التطبيق أولاً.');
+    const d = JSON.parse(rows[0].data);
+    $('shop').textContent = d.shopName || 'لوحة المالك';
+    $('upd').textContent = 'آخر مزامنة: '+(rows[0].updated_at||'').replace('T',' ').slice(0,16)+(rows[0].updated_by?' - '+rows[0].updated_by:'');
+    render(d);
+  }catch(e){
+    $('tab-ov').classList.add('hide'); $('ovMsg').textContent = e.message; $('ovMsg').classList.remove('hide');
+  }
+}
+
+// ───────── الاشتراكات ─────────
+let subs = [], srvNow = null, subFilter = 'all';
+const dstr = d => d ? new Date(d).toISOString().slice(0,10) : '';
+async function serverNow(){
+  try{
+    const r = await fetch(U()+'/rest/v1/rpc/get_server_time',{method:'POST',headers:H(),body:'{}'});
+    if(r.ok){ const t = new Date(await r.json()); if(!isNaN(t)) return t; }
+  }catch(e){}
+  return new Date();
+}
+function subState(x){
+  const end = new Date(x.subscription_end);
+  if(!x.is_active) return 'off';
+  return end > srvNow ? 'active' : 'expired';
+}
+async function loadSubs(){
+  srvNow = await serverNow();
+  const r = await fetch(U()+'/rest/v1/app_subscriptions?select=*&order=trial_start.desc',{headers:H()});
+  if(!r.ok){ $('subTable').innerHTML='<div class="empty">تعذر قراءة الاشتراكات ('+r.status+'). تأكد من سياسات الجدول (ملف tools/supabase_subscriptions.sql).</div>'; return; }
+  subs = await r.json();
+  renderSubs();
+}
+function renderSubs(){
+  const cnt = {active:0,expired:0,off:0};
+  subs.forEach(x=>cnt[subState(x)]++);
+  const stat=(l,v,c)=>`<div class="stat"><div class="l">${l}</div><div class="v ${c||''}">${v}</div></div>`;
+  $('subStats').innerHTML = stat('كل الأجهزة',subs.length)+stat('فعّال',cnt.active,'g')+stat('منتهي',cnt.expired,'r')+stat('موقوف',cnt.off);
+  const q = $('subQ').value.trim().toLowerCase();
+  const list = subs.filter(x=>(subFilter==='all'||subState(x)===subFilter) &&
+    (!q || [x.device_id,x.shop_name,x.phone_number,x.notes].join(' ').toLowerCase().includes(q)));
+  if(!list.length){ $('subTable').innerHTML='<div class="empty">لا توجد أجهزة</div>'; return; }
+  const planName = {trial:'تجريبي',monthly:'شهري',yearly:'سنوي',lifetime:'مدى الحياة'};
+  $('subTable').innerHTML = '<table><tr><th>الجهاز</th><th>الخطة</th><th>ينتهي</th><th>الحالة</th><th>إجراءات</th></tr>'+list.map(x=>{
+    const st = subState(x), end = new Date(x.subscription_end);
+    const days = Math.ceil((end - srvNow)/864e5);
+    const life = end.getUTCFullYear() >= 2090;
+    const badge = st==='active'?'<span class="badge b-ok">فعّال</span>':st==='expired'?'<span class="badge b-exp">منتهي</span>':'<span class="badge b-off">موقوف</span>';
+    const left = life ? 'مدى الحياة' : (st==='expired' ? 'منذ '+(-days)+' يوم' : 'باقي '+days+' يوم');
+    const id = esc(x.device_id);
+    return `<tr><td><b>${esc(x.shop_name||'—')}</b><div class="dev">${id}</div><div class="dev">${esc(x.phone_number||'')}</div>${x.notes?'<div style="font-size:12px;color:var(--mut)">📝 '+esc(x.notes)+'</div>':''}</td>
+      <td>${planName[x.plan_type]||esc(x.plan_type||'')}</td>
+      <td class="n">${life?'—':dstr(end)}<div style="font-size:12px;color:var(--mut)">${left}</div></td>
+      <td>${badge}</td>
+      <td><div class="acts">
+        <button class="g" data-a="m" data-id="${id}">+ شهر</button>
+        <button class="g" data-a="y" data-id="${id}">+ سنة</button>
+        <button class="p" data-a="l" data-id="${id}">مدى الحياة</button>
+        <button class="${x.is_active?'r':'o'}" data-a="t" data-id="${id}">${x.is_active?'إيقاف':'تفعيل'}</button>
+        <button class="o" data-a="n" data-id="${id}">ملاحظة</button>
+      </div></td></tr>`;
+  }).join('')+'</table>';
+}
+async function patchSub(id, body){
+  const r = await fetch(U()+'/rest/v1/app_subscriptions?device_id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{...H(),Prefer:'return=minimal'},body:JSON.stringify(body)});
+  if(!r.ok){ alert('فشل الحفظ ('+r.status+')'); return false; }
+  return true;
+}
+async function subAction(a,id){
+  const x = subs.find(s=>s.device_id===id); if(!x) return;
+  srvNow = await serverNow();
+  const curEnd = new Date(x.subscription_end);
+  const base = curEnd > srvNow ? new Date(curEnd) : new Date(srvNow);
+  let body;
+  if(a==='m'){ base.setUTCMonth(base.getUTCMonth()+1); body={subscription_end:base.toISOString(),plan_type:'monthly',is_active:true}; }
+  else if(a==='y'){ base.setUTCFullYear(base.getUTCFullYear()+1); body={subscription_end:base.toISOString(),plan_type:'yearly',is_active:true}; }
+  else if(a==='l'){ if(!confirm('منح اشتراك مدى الحياة لهذا الجهاز؟')) return; body={subscription_end:'2099-12-31T00:00:00Z',plan_type:'lifetime',is_active:true}; }
+  else if(a==='t'){ if(!confirm(x.is_active?'إيقاف هذا الجهاز؟':'تفعيل هذا الجهاز؟')) return; body={is_active:!x.is_active}; }
+  else if(a==='n'){ const v = prompt('ملاحظة عن هذا الجهاز:', x.notes||''); if(v===null) return; body={notes:v}; }
+  if(await patchSub(id, body)) await loadSubs();
 }
 
 function render(d){
@@ -148,6 +261,11 @@ function render(d){
 $('go').onclick = login;
 $('pass').addEventListener('keydown',e=>{ if(e.key==='Enter') login(); });
 $('refresh').onclick = () => load();
+$('tabOv').onclick = () => { $('tab-subs').classList.add('hide'); $('tabSubs').classList.remove('on'); $('tabOv').classList.add('on'); loadOverview(); };
+$('tabSubs').onclick = () => { $('tab-ov').classList.add('hide'); $('ovMsg').classList.add('hide'); $('tab-subs').classList.remove('hide'); $('tabSubs').classList.add('on'); $('tabOv').classList.remove('on'); };
+$('subQ').oninput = renderSubs;
+document.querySelectorAll('.chip').forEach(b => b.onclick = () => { subFilter = b.dataset.f; document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b)); renderSubs(); });
+$('subTable').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if(b) subAction(b.dataset.a, b.dataset.id); });
 $('logout').onclick = () => { token=null; $('app').classList.add('hide'); $('login').classList.remove('hide'); $('refresh').classList.add('hide'); $('logout').classList.add('hide'); };
 </script>
 </body>

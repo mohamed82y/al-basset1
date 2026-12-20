@@ -12,6 +12,7 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'arabic_font.dart';
 import 'barcode_scanner.dart';
+import 'subscription.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:local_auth/local_auth.dart';
 
@@ -58,7 +59,7 @@ class AlAseelApp extends StatelessWidget {
       ),
       builder: (context, child) =>
           Directionality(textDirection: TextDirection.rtl, child: child!),
-      home: const HomeScreen(),
+      home: const SubscriptionGate(child: HomeScreen()),
     );
   }
 }
