@@ -49,6 +49,9 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .b-ok{background:#e3f4e8;color:#1f7a3d}.b-exp{background:#fdeaea;color:#b3261e}.b-off{background:#eceff3;color:#55606c}
 .acts{display:flex;gap:4px;flex-wrap:wrap}
 .acts button{padding:5px 9px;font-size:12px;border-radius:5px}
+.days{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;padding-top:6px;border-top:1px dashed var(--bd);align-items:center}
+.days small{color:var(--mut);font-size:12px;margin-left:2px}
+.days button{padding:4px 9px;font-size:12px;border-radius:12px;background:var(--card);color:#0F5FC2;border:1px solid var(--blue)}
 .acts .g{background:#2e9e4f}.acts .r{background:#d32f2f}.acts .o{background:#6b7785}.acts .p{background:#7b1fa2}
 .scroll{overflow-x:auto}
 .dev{font-family:ui-monospace,Consolas,monospace;font-size:12px;direction:ltr;text-align:right;color:var(--mut)}
@@ -96,7 +99,7 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
       <button class="chip" data-f="off">موقوف</button>
     </div>
     <section><h2>الأجهزة المسجلة</h2><div class="scroll" id="subTable"></div></section>
-    <div class="note">التمديد يبدأ من تاريخ الانتهاء الحالي إن كان ساري المفعول، وإلا من الآن (بتوقيت السيرفر).</div>
+    <div class="note">التمديد (بالأيام أو الشهور) يبدأ من تاريخ الانتهاء الحالي إن كان ساري المفعول، وإلا من الآن (بتوقيت السيرفر). الأيام المجانية تحافظ على خطة الجهاز إن كان ساري المفعول.</div>
   </div>
 </main>
 
@@ -196,6 +199,13 @@ function renderSubs(){
         <button class="p" data-a="l" data-id="${id}">مدى الحياة</button>
         <button class="${x.is_active?'r':'o'}" data-a="t" data-id="${id}">${x.is_active?'إيقاف':'تفعيل'}</button>
         <button class="o" data-a="n" data-id="${id}">ملاحظة</button>
+      </div>
+      <div class="days"><small>فترة مجانية:</small>
+        <button data-a="d" data-d="3" data-id="${id}">3 أيام</button>
+        <button data-a="d" data-d="5" data-id="${id}">5 أيام</button>
+        <button data-a="d" data-d="7" data-id="${id}">أسبوع</button>
+        <button data-a="d" data-d="14" data-id="${id}">أسبوعان</button>
+        <button data-a="dc" data-id="${id}">عدد أيام…</button>
       </div></td></tr>`;
   }).join('')+'</table>';
 }
@@ -204,7 +214,7 @@ async function patchSub(id, body){
   if(!r.ok){ alert('فشل الحفظ ('+r.status+')'); return false; }
   return true;
 }
-async function subAction(a,id){
+async function subAction(a,id,dv){
   const x = subs.find(s=>s.device_id===id); if(!x) return;
   srvNow = await serverNow();
   const curEnd = new Date(x.subscription_end);
@@ -212,6 +222,13 @@ async function subAction(a,id){
   let body;
   if(a==='m'){ base.setUTCMonth(base.getUTCMonth()+1); body={subscription_end:base.toISOString(),plan_type:'monthly',is_active:true}; }
   else if(a==='y'){ base.setUTCFullYear(base.getUTCFullYear()+1); body={subscription_end:base.toISOString(),plan_type:'yearly',is_active:true}; }
+  else if(a==='d' || a==='dc'){
+    let n = a==='d' ? +dv : parseInt(prompt('عدد الأيام المجانية (تُضاف لتاريخ الانتهاء الحالي إن كان ساري المفعول):','10'),10);
+    if(!(n>0) || n>3650){ if(a==='dc') alert('أدخل عدداً صحيحاً بين 1 و 3650'); return; }
+    base.setUTCDate(base.getUTCDate()+n);
+    body={subscription_end:base.toISOString(),is_active:true};
+    if(curEnd <= srvNow) body.plan_type='trial';
+  }
   else if(a==='l'){ if(!confirm('منح اشتراك مدى الحياة لهذا الجهاز؟')) return; body={subscription_end:'2099-12-31T00:00:00Z',plan_type:'lifetime',is_active:true}; }
   else if(a==='t'){ if(!confirm(x.is_active?'إيقاف هذا الجهاز؟':'تفعيل هذا الجهاز؟')) return; body={is_active:!x.is_active}; }
   else if(a==='n'){ const v = prompt('ملاحظة عن هذا الجهاز:', x.notes||''); if(v===null) return; body={notes:v}; }
@@ -265,7 +282,7 @@ $('tabOv').onclick = () => { $('tab-subs').classList.add('hide'); $('tabSubs').c
 $('tabSubs').onclick = () => { $('tab-ov').classList.add('hide'); $('ovMsg').classList.add('hide'); $('tab-subs').classList.remove('hide'); $('tabSubs').classList.add('on'); $('tabOv').classList.remove('on'); };
 $('subQ').oninput = renderSubs;
 document.querySelectorAll('.chip').forEach(b => b.onclick = () => { subFilter = b.dataset.f; document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b)); renderSubs(); });
-$('subTable').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if(b) subAction(b.dataset.a, b.dataset.id); });
+$('subTable').addEventListener('click', e => { const b = e.target.closest('button[data-a]'); if(b) subAction(b.dataset.a, b.dataset.id, b.dataset.d); });
 $('logout').onclick = () => { token=null; $('app').classList.add('hide'); $('login').classList.remove('hide'); $('refresh').classList.add('hide'); $('logout').classList.add('hide'); };
 </script>
 </body>
