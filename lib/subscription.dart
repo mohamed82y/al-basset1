@@ -116,7 +116,7 @@ class SubService {
   static const _kCache = 'sub_cache';
   static const _secret = 'mhd-acc-sub-v1#7Qe2!rT9xLp4';
 
-  static const _channel = MethodChannel('com.example.mohammed/device');
+  static const _channel = MethodChannel('com.hisba.app/device');
 
   /// ANDROID_ID الدائم من كود الأندرويد (يبقى بعد حذف التطبيق وإعادة تثبيته).
   /// يعيد null إذا تعذرت القراءة أو كانت القيمة غير صالحة.
