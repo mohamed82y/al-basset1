@@ -25,7 +25,7 @@ class AlAseelApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Mohamed accounting',
+      title: 'حِسبة',
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: kBlue),
@@ -1311,7 +1311,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Map<String, double> _stock = {}; // المفتاح: "رقم_المخزن:رقم_الصنف"
   double _taxRate = 16.0;
   int _invoiceCounter = 0;
-  String _shopName = 'برنامج محمد المحاسب';
+  String _shopName = 'برنامج حِسبة - للمحاسبة والمبيعات';
 
   // القيود المزدوجة والمستخدمون والفترات المقفلة
   List<Map<String, dynamic>> _journal = [];
@@ -1502,9 +1502,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       comps = [
         {
           'id': '',
-          'name': (nm != null && nm.isNotEmpty) ? nm : 'برنامج محمد المحاسب'
+          'name': (nm != null && nm.isNotEmpty) ? nm : 'برنامج حِسبة - للمحاسبة والمبيعات'
         }
       ];
+    }
+    for (final c in comps) {
+      if (c['name'] == 'برنامج محمد المحاسب') {
+        c['name'] = 'برنامج حِسبة - للمحاسبة والمبيعات';
+      }
     }
     if (!comps.any((c) => c['id'].toString() == cur)) {
       cur = comps.first['id'].toString();
@@ -1565,7 +1570,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _stock = {};
     _taxRate = 16.0;
     _invoiceCounter = 0;
-    _shopName = 'برنامج محمد المحاسب';
+    _shopName = 'برنامج حِسبة - للمحاسبة والمبيعات';
     _journal = [];
     _users = [];
     _closedDate = '';
@@ -1623,7 +1628,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             .map((k, v) => MapEntry(k.toString(), (v as num).toDouble()));
       }
       if (tax != null) _taxRate = tax;
-      if (shop != null && shop.isNotEmpty) _shopName = shop;
+      if (shop != null && shop.isNotEmpty) {
+          _shopName = shop == 'برنامج محمد المحاسب' ? 'برنامج حِسبة - للمحاسبة والمبيعات' : shop;
+        }
       if (jr != null) _journal = _decodeList(jr);
       if (usr != null) {
         final ul = _decodeList(usr);
@@ -2395,7 +2402,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       final can = await _auth.canCheckBiometrics;
       if (!supported || !can) return false;
       return await _auth.authenticate(
-        localizedReason: 'افتح برنامج محمد المحاسب',
+        localizedReason: 'افتح برنامج حِسبة',
         options: const AuthenticationOptions(
           biometricOnly: true,
           stickyAuth: true,
@@ -3817,7 +3824,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _invoiceCounter =
             (m['invoiceCounter'] as num?)?.toInt() ?? _invoices.length;
         final shop = m['shopName']?.toString();
-        if (shop != null && shop.isNotEmpty) _shopName = shop;
+        if (shop != null && shop.isNotEmpty) {
+          _shopName = shop == 'برنامج محمد المحاسب' ? 'برنامج حِسبة - للمحاسبة والمبيعات' : shop;
+        }
         _ensureDefaults();
       });
       _saveData();

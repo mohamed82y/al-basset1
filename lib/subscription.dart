@@ -409,7 +409,7 @@ class SubscriptionLockScreen extends StatelessWidget {
   }
 
   Future<void> _whatsapp(BuildContext context) async {
-    final text = 'مرحباً، أرغب بتفعيل اشتراك برنامج محمد المحاسب.\nمعرّف الجهاز: $deviceId';
+    final text = 'مرحباً، أرغب بتفعيل اشتراك برنامج حِسبة - للمحاسبة والمبيعات.\nمعرّف الجهاز: $deviceId';
     final uri =
         Uri.parse('https://wa.me/$kSupportPhone?text=${Uri.encodeComponent(text)}');
     try {
