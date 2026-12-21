@@ -97,6 +97,7 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
       <button class="chip" data-f="active">فعّال</button>
       <button class="chip" data-f="expired">منتهي</button>
       <button class="chip" data-f="off">موقوف</button>
+      <button class="chip" data-f="new">جديد (3 أيام)</button>
     </div>
     <section><h2>الأجهزة المسجلة</h2><div class="scroll" id="subTable"></div></section>
     <div class="note">التمديد (بالأيام أو الشهور) يبدأ من تاريخ الانتهاء الحالي إن كان ساري المفعول، وإلا من الآن (بتوقيت السيرفر). الأيام المجانية تحافظ على خطة الجهاز إن كان ساري المفعول.</div>
@@ -178,7 +179,8 @@ function renderSubs(){
   const stat=(l,v,c)=>`<div class="stat"><div class="l">${l}</div><div class="v ${c||''}">${v}</div></div>`;
   $('subStats').innerHTML = stat('كل الأجهزة',subs.length)+stat('فعّال',cnt.active,'g')+stat('منتهي',cnt.expired,'r')+stat('موقوف',cnt.off);
   const q = $('subQ').value.trim().toLowerCase();
-  const list = subs.filter(x=>(subFilter==='all'||subState(x)===subFilter) &&
+  const isNew = x => (srvNow - new Date(x.trial_start)) < 3*864e5;
+  const list = subs.filter(x=>(subFilter==='all'||(subFilter==='new'?isNew(x):subState(x)===subFilter)) &&
     (!q || [x.device_id,x.shop_name,x.phone_number,x.notes].join(' ').toLowerCase().includes(q)));
   if(!list.length){ $('subTable').innerHTML='<div class="empty">لا توجد أجهزة</div>'; return; }
   const planName = {trial:'تجريبي',monthly:'شهري',yearly:'سنوي',lifetime:'مدى الحياة'};
@@ -189,7 +191,7 @@ function renderSubs(){
     const badge = st==='active'?'<span class="badge b-ok">فعّال</span>':st==='expired'?'<span class="badge b-exp">منتهي</span>':'<span class="badge b-off">موقوف</span>';
     const left = life ? 'مدى الحياة' : (st==='expired' ? 'منذ '+(-days)+' يوم' : 'باقي '+days+' يوم');
     const id = esc(x.device_id);
-    return `<tr><td><b>${esc(x.shop_name||'—')}</b><div class="dev">${id}</div><div class="dev">${esc(x.phone_number||'')}</div>${x.notes?'<div style="font-size:12px;color:var(--mut)">📝 '+esc(x.notes)+'</div>':''}</td>
+    return `<tr><td><b>${esc(x.shop_name||'—')}</b>${isNew(x)?' <span class="badge b-ok" style="background:#fff1dc;color:#b85c00">جديد</span>':''}<div class="dev">${id}</div><div class="dev">${esc(x.phone_number||'')}</div>${x.notes?'<div style="font-size:12px;color:var(--mut)">📝 '+esc(x.notes)+'</div>':''}</td>
       <td>${planName[x.plan_type]||esc(x.plan_type||'')}</td>
       <td class="n">${life?'—':dstr(end)}<div style="font-size:12px;color:var(--mut)">${left}</div></td>
       <td>${badge}</td>

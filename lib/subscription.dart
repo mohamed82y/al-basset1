@@ -24,6 +24,78 @@ const int kTrialDays = 30;
 
 const Color _kSubBlue = Color(0xFF1B7FF2);
 
+/// تاريخ انتهاء الاشتراك الحالي (UTC) لعرض عدّاد الأيام في الشاشة الرئيسية
+final ValueNotifier<DateTime?> subEndNotifier = ValueNotifier<DateTime?>(null);
+
+/// فتح واتساب للتواصل مع المالك (تفعيل أو تجديد) مع معرّف الجهاز
+Future<void> contactOwner(BuildContext context, {bool renew = false}) async {
+  final id = await SubService.deviceId();
+  final text = renew
+      ? 'مرحباً، أرغب بتجديد اشتراك برنامج حِسبة - للمحاسبة والمبيعات.\nمعرّف الجهاز: $id'
+      : 'مرحباً، أرغب بتفعيل اشتراك برنامج حِسبة - للمحاسبة والمبيعات.\nمعرّف الجهاز: $id';
+  final uri =
+      Uri.parse('https://wa.me/$kSupportPhone?text=${Uri.encodeComponent(text)}');
+  try {
+    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok) throw Exception('launch');
+  } catch (_) {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('تعذر فتح واتساب، نُسخت الرسالة إلى الحافظة')));
+    }
+  }
+}
+
+/// شريط «باقي N يوم» يظهر قبل انتهاء الاشتراك بأسبوع
+class SubscriptionBanner extends StatelessWidget {
+  const SubscriptionBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<DateTime?>(
+      valueListenable: subEndNotifier,
+      builder: (context, end, _) {
+        if (end == null || end.year >= 2090) return const SizedBox.shrink();
+        final left = end.difference(DateTime.now().toUtc());
+        if (left.isNegative || left.inDays > 7) return const SizedBox.shrink();
+        final days = (left.inHours / 24).ceil();
+        final msg = days <= 1
+            ? 'ينتهي اشتراكك خلال أقل من يوم'
+            : 'باقي $days أيام على انتهاء اشتراكك';
+        return InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => contactOwner(context, renew: true),
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF1DC),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(children: [
+              const Icon(Icons.schedule, color: Color(0xFFB85C00)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(msg,
+                    style: const TextStyle(
+                        color: Color(0xFFB85C00),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600)),
+              ),
+              const Text('تجديد',
+                  style: TextStyle(
+                      color: Color(0xFFB85C00),
+                      fontWeight: FontWeight.w700)),
+              const Icon(Icons.chevron_left, color: Color(0xFFB85C00)),
+            ]),
+          ),
+        );
+      },
+    );
+  }
+}
+
 // ───────────────────────── نتيجة الفحص ─────────────────────────
 
 enum SubReason { ok, expired, inactive, offline, error }
@@ -90,6 +162,32 @@ class SubService {
     }
     await prefs.setString(_kId, id);
     return id;
+  }
+
+  // ── بيانات صاحب الجهاز (اسم المحل والهاتف) تُطلب مرة واحدة ──
+  static Future<bool> profileDone() async =>
+      (await SharedPreferences.getInstance()).getBool('sub_profile_done') ?? false;
+
+  static Future<void> saveProfile(String shop, String phone) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('sub_shop', shop);
+    await prefs.setString('sub_phone', phone);
+    await prefs.setBool('sub_profile_done', true);
+    // تعبئة إعدادات التطبيق إن كانت فارغة
+    final cur = prefs.getString('shop_name');
+    if (cur == null || cur.isEmpty || cur == 'برنامج حِسبة - للمحاسبة والمبيعات') {
+      await prefs.setString('shop_name', shop);
+    }
+    final ph = prefs.getString('rc_phone');
+    if (ph == null || ph.isEmpty) await prefs.setString('rc_phone', phone);
+    // تحديث الصف إن كان الجهاز مسجلاً مسبقاً (يحاول فقط، ولا يعطّل شيئاً عند الفشل)
+    try {
+      final id = await deviceId();
+      await _call('PATCH',
+          '/rest/v1/app_subscriptions?device_id=eq.${Uri.encodeQueryComponent(id)}', id,
+          body: jsonEncode({'shop_name': shop, 'phone_number': phone}),
+          extra: {'Prefer': 'return=minimal'});
+    } catch (_) {}
   }
 
   // ── نسخة محلية موقّعة ومشفّرة (تمنع التعديل اليدوي على تاريخ الانتهاء) ──
@@ -226,8 +324,8 @@ class SubService {
         final prefs = await SharedPreferences.getInstance();
         final body = jsonEncode({
           'device_id': id,
-          'shop_name': prefs.getString('shop_name') ?? '',
-          'phone_number': prefs.getString('rc_phone') ?? '',
+          'shop_name': prefs.getString('sub_shop') ?? prefs.getString('shop_name') ?? '',
+          'phone_number': prefs.getString('sub_phone') ?? prefs.getString('rc_phone') ?? '',
           'trial_start': server.toIso8601String(),
           'subscription_end':
               server.add(const Duration(days: kTrialDays)).toIso8601String(),
@@ -289,6 +387,7 @@ class _SubscriptionGateState extends State<SubscriptionGate>
   SubResult? _res; // null = جاري الفحص
   String _id = '';
   bool _busy = false;
+  bool _needProfile = false;
   DateTime _lastOnline = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
@@ -314,9 +413,18 @@ class _SubscriptionGateState extends State<SubscriptionGate>
 
   Future<void> _start() async {
     _id = await SubService.deviceId();
+    if (!await SubService.profileDone()) {
+      if (mounted) setState(() => _needProfile = true);
+      return;
+    }
+    await _afterProfile();
+  }
+
+  Future<void> _afterProfile() async {
     final local = await SubService.checkLocal();
     if (!mounted) return;
     if (local != null && local.ok) {
+      subEndNotifier.value = local.end;
       setState(() => _res = local); // يعمل فوراً (حتى بدون إنترنت)
       _online(silent: true);
     } else {
@@ -343,11 +451,20 @@ class _SubscriptionGateState extends State<SubscriptionGate>
       setState(() => _res = localFallback); // منتهي حسب النسخة المحلية
       return;
     }
+    if (r.ok) subEndNotifier.value = r.end;
     setState(() => _res = r);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_needProfile) {
+      return SubscriptionProfileScreen(onDone: (shop, phone) async {
+        await SubService.saveProfile(shop, phone);
+        if (!mounted) return;
+        setState(() => _needProfile = false);
+        await _afterProfile();
+      });
+    }
     final r = _res;
     if (r == null) {
       return const Scaffold(
@@ -405,22 +522,6 @@ class SubscriptionLockScreen extends StatelessWidget {
             : result.message;
       default:
         return 'تواصل معنا عبر واتساب لتفعيل الاشتراك وإرسال معرّف جهازك.';
-    }
-  }
-
-  Future<void> _whatsapp(BuildContext context) async {
-    final text = 'مرحباً، أرغب بتفعيل اشتراك برنامج حِسبة - للمحاسبة والمبيعات.\nمعرّف الجهاز: $deviceId';
-    final uri =
-        Uri.parse('https://wa.me/$kSupportPhone?text=${Uri.encodeComponent(text)}');
-    try {
-      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok) throw Exception('launch');
-    } catch (_) {
-      await Clipboard.setData(ClipboardData(text: text));
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('تعذر فتح واتساب، نُسخت الرسالة إلى الحافظة')));
-      }
     }
   }
 
@@ -504,7 +605,7 @@ class SubscriptionLockScreen extends StatelessWidget {
                   icon: const Icon(Icons.chat),
                   label: const Text('تواصل عبر واتساب للتفعيل',
                       style: TextStyle(fontSize: 16)),
-                  onPressed: () => _whatsapp(context),
+                  onPressed: () => contactOwner(context),
                 ),
               ),
               const SizedBox(height: 10),
@@ -526,6 +627,125 @@ class SubscriptionLockScreen extends StatelessWidget {
                   label: const Text('تحديث حالة الاشتراك',
                       style: TextStyle(fontSize: 16)),
                   onPressed: busy ? null : onRefresh,
+                ),
+              ),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+// ───────────────────────── شاشة بيانات المحل (أول تشغيل) ─────────────────────────
+
+class SubscriptionProfileScreen extends StatefulWidget {
+  final Future<void> Function(String shop, String phone) onDone;
+  const SubscriptionProfileScreen({super.key, required this.onDone});
+
+  @override
+  State<SubscriptionProfileScreen> createState() =>
+      _SubscriptionProfileScreenState();
+}
+
+class _SubscriptionProfileScreenState extends State<SubscriptionProfileScreen> {
+  final _shop = TextEditingController();
+  final _phone = TextEditingController();
+  bool _busy = false;
+  String _err = '';
+
+  @override
+  void dispose() {
+    _shop.dispose();
+    _phone.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go() async {
+    final shop = _shop.text.trim();
+    final phone = _phone.text.replaceAll(RegExp(r'[^0-9+]'), '');
+    if (shop.isEmpty) {
+      setState(() => _err = 'أدخل اسم المحل');
+      return;
+    }
+    if (phone.length < 7) {
+      setState(() => _err = 'أدخل رقم هاتف صحيح');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _err = '';
+    });
+    await widget.onDone(shop, phone);
+    if (mounted) setState(() => _busy = false);
+  }
+
+  Widget _field(String label, TextEditingController c, IconData ic,
+          {TextInputType? kb}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 14),
+        child: TextField(
+          controller: c,
+          keyboardType: kb,
+          decoration: InputDecoration(
+            labelText: label,
+            prefixIcon: Icon(ic),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF3F5F9),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _kSubBlue.withValues(alpha: 0.12)),
+                child: const Icon(Icons.storefront, size: 44, color: _kSubBlue),
+              ),
+              const SizedBox(height: 18),
+              const Text('مرحباً بك في حِسبة',
+                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 8),
+              const Text(
+                  'أدخل بيانات محلك مرة واحدة لتفعيل التجربة المجانية ولنتمكن من خدمتك.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Color(0xFF5F6368), height: 1.5)),
+              const SizedBox(height: 22),
+              _field('اسم المحل', _shop, Icons.store_outlined),
+              _field('رقم الهاتف / واتساب', _phone, Icons.phone_outlined,
+                  kb: TextInputType.phone),
+              if (_err.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(_err, style: const TextStyle(color: Colors.red)),
+                ),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: _kSubBlue,
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16))),
+                  onPressed: _busy ? null : _go,
+                  child: _busy
+                      ? const SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : const Text('متابعة', style: TextStyle(fontSize: 17)),
                 ),
               ),
             ]),

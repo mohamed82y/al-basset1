@@ -13,6 +13,7 @@ import 'package:printing/printing.dart';
 import 'arabic_font.dart';
 import 'barcode_scanner.dart';
 import 'subscription.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:local_auth/local_auth.dart';
 
@@ -1333,6 +1334,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _rcFooter = 'نسخة مرخصة';
   String _rcAddress = '';
   String _rcPhone = '';
+  String _logoB64 = '';
   List<Map<String, dynamic>> _installments = [];
   bool _bkAsking = false;
   List<String> _groups = []; // مجموعات الزبائن والموردين والأصناف
@@ -1523,6 +1525,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final rFoot = prefs.getString('rc_footer');
     final rAddr = prefs.getString('rc_addr');
     final rPhone = prefs.getString('rc_phone');
+    final logo64 = prefs.getString('shop_logo') ?? '';
     final sOn = prefs.getBool('sync_on') ?? false;
     final sUrl = prefs.getString('sync_url') ?? '';
     final sKey = prefs.getString('sync_key') ?? '';
@@ -1545,6 +1548,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (rFoot != null) _rcFooter = rFoot;
       if (rAddr != null) _rcAddress = rAddr;
       if (rPhone != null) _rcPhone = rPhone;
+      _logoB64 = logo64;
+      ExportService.shopLogo = logo64.isEmpty ? null : base64Decode(logo64);
       _syncOn = sOn && sUrl.isNotEmpty && sKey.isNotEmpty;
       _syncUrl = sUrl;
       _syncKey = sKey;
@@ -2958,6 +2963,32 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _pickLogo() async {
+    try {
+      final f = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 400,
+          maxHeight: 400,
+          imageQuality: 85);
+      if (f == null) return;
+      final bytes = await f.readAsBytes();
+      final prefs = await SharedPreferences.getInstance();
+      final b64 = base64Encode(bytes);
+      await prefs.setString('shop_logo', b64);
+      ExportService.shopLogo = bytes;
+      if (mounted) setState(() => _logoB64 = b64);
+    } catch (_) {
+      _showMsg('تعذر اختيار الصورة');
+    }
+  }
+
+  Future<void> _clearLogo() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('shop_logo');
+    ExportService.shopLogo = null;
+    if (mounted) setState(() => _logoB64 = '');
+  }
+
   void _openSettings() {
     final taxCtrl = TextEditingController(text: _fmt(_taxRate));
     final shopCtrl = TextEditingController(text: _shopName);
@@ -3010,6 +3041,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             },
             children: [
               FormSection(title: 'بيانات المحل', children: [
+                FieldRow(
+                  label: 'شعار المحل',
+                  child: Row(children: [
+                    if (_logoB64.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 10),
+                        child: Image.memory(base64Decode(_logoB64),
+                            width: 56, height: 56, fit: BoxFit.contain),
+                      ),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.image_outlined, size: 18),
+                      label: Text(_logoB64.isEmpty ? 'اختيار شعار' : 'تغيير'),
+                      onPressed: () async {
+                        await _pickLogo();
+                        setS(() {});
+                      },
+                    ),
+                    if (_logoB64.isNotEmpty)
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, color: Colors.red),
+                        onPressed: () async {
+                          await _clearLogo();
+                          setS(() {});
+                        },
+                      ),
+                  ]),
+                ),
                 tfRow('اسم المحل', shopCtrl, hint: 'يظهر في PDF'),
                 tfRow('نسبة الضريبة %', taxCtrl,
                     keyboard: const TextInputType.numberWithOptions(decimal: true), hint: 'للفواتير الجديدة فقط'),
@@ -7773,6 +7831,7 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
+        const SubscriptionBanner(),
         InkWell(
           onTap: () => setState(() => _tabIndex = 7),
           child: Container(
@@ -9503,6 +9562,21 @@ class _LineCardState extends State<_LineCard> {
 /// تصدير Excel وPDF ونسخ احتياطي. يعمل على الويب وأندرويد.
 /// الخط العربي مضمّن في arabic_font.dart.
 class ExportService {
+  /// شعار المحل (يُضاف أعلى الفواتير والإيصالات إن وُجد)
+  static Uint8List? shopLogo;
+
+  static List<pw.Widget> _logoWidget(double h) => shopLogo == null
+      ? const <pw.Widget>[]
+      : [
+          pw.Center(
+            child: pw.SizedBox(
+              height: h,
+              child: pw.Image(pw.MemoryImage(shopLogo!), fit: pw.BoxFit.contain),
+            ),
+          ),
+          pw.SizedBox(height: 6),
+        ];
+
   // ───────────────────────── PDF ─────────────────────────
 
   static pw.Font? _fReg;
@@ -9603,6 +9677,7 @@ class ExportService {
           margin: const pw.EdgeInsets.all(32),
         ),
         build: (ctx) => [
+          ..._logoWidget(70),
           _line(shopName, bold: true, size: 20),
           _line(title, bold: true, size: 15),
           pw.SizedBox(height: 6),
@@ -9653,6 +9728,7 @@ class ExportService {
         build: (ctx) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           children: [
+            ..._logoWidget(60),
             _line(shopName, bold: true, size: 20),
             pw.SizedBox(height: 4),
             _line('$title رقم $no', bold: true, size: 16),
@@ -9793,6 +9869,7 @@ class ExportService {
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           mainAxisSize: pw.MainAxisSize.min,
           children: [
+            ..._logoWidget(55),
             t(shopName, bold: true, size: 20),
             pw.SizedBox(height: 2),
             t(title, bold: true, size: 10),

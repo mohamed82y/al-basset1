@@ -32,3 +32,37 @@ create policy "owner all" on app_subscriptions for all to authenticated
 grant select, insert on app_subscriptions to anon;
 grant select, insert, update, delete on app_subscriptions to authenticated;
 grant execute on function get_server_time() to anon, authenticated;
+
+-- ───────────────────────── إضافات: تحديث بيانات المحل + إشعار جهاز جديد ─────────────────────────
+
+-- (1) يسمح للجهاز بتحديث اسم محله وهاتفه فقط (لا يستطيع تعديل تاريخ الانتهاء أو الحالة)
+revoke update on app_subscriptions from anon;
+grant update (shop_name, phone_number) on app_subscriptions to anon;
+drop policy if exists "device update own profile" on app_subscriptions;
+create policy "device update own profile" on app_subscriptions for update to anon
+  using (device_id = coalesce(current_setting('request.headers', true)::json ->> 'x-device-id', ''))
+  with check (device_id = coalesce(current_setting('request.headers', true)::json ->> 'x-device-id', ''));
+
+-- (2) إشعار فوري على هاتفك عند تسجيل جهاز جديد عبر ntfy.sh (مجاني)
+--     ثبّت تطبيق ntfy على هاتفك واشترك في الموضوع (topic) الذي تختاره أدناه.
+--     اختر اسماً طويلاً عشوائياً يصعب تخمينه، مثل: hisba-9f3k2x7q-owner
+create extension if not exists pg_net with schema extensions;
+
+create or replace function public.notify_new_device() returns trigger
+language plpgsql security definer set search_path = public, extensions as $$
+begin
+  perform net.http_post(
+    url := 'https://ntfy.sh',
+    body := jsonb_build_object(
+      'topic', 'OWNER_NTFY_TOPIC',
+      'title', 'جهاز جديد في حِسبة',
+      'message', coalesce(new.shop_name, '') || ' | ' || coalesce(new.phone_number, '') || ' | ' || new.device_id,
+      'priority', 4
+    )
+  );
+  return new;
+end $$;
+
+drop trigger if exists trg_notify_new_device on app_subscriptions;
+create trigger trg_notify_new_device after insert on app_subscriptions
+  for each row execute function public.notify_new_device();
