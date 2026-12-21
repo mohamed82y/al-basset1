@@ -49,8 +49,11 @@ jobs:
           flutter pub get
           flutter build apk --release --android-skip-build-dependency-validation
 
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk build/app/outputs/flutter-apk/HISBA.apk
+
       - name: Upload APK file
         uses: actions/upload-artifact@v4
         with:
-          name: app-release-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: HISBA-apk
+          path: build/app/outputs/flutter-apk/HISBA.apk

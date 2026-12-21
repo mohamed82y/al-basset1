@@ -26,7 +26,7 @@ class AlAseelApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'حِسبة',
+      title: 'HISBA',
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: kBlue),
@@ -3660,7 +3660,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             [t['date'], t['type'], t['account'], _n(t['amount']), t['note']]);
       }
 
-      await ExportService.saveExcel('aseel_report_${_today()}', {
+      await ExportService.saveExcel('HISBA_report_${_today()}', {
         'الفواتير': invRows,
         'بنود الفواتير': lineRows,
         'الأصناف': itemRows,
@@ -4670,7 +4670,7 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
 
   Future<bool> _shareBackup() async {
     try {
-      final name = 'backup_${_today()}.json';
+      final name = 'HISBA_backup_${_today()}.json';
       final bytes = Uint8List.fromList(utf8.encode(_buildBackup()));
       final ok = await Printing.sharePdf(
         bytes: bytes,
@@ -4691,7 +4691,7 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
   Future<bool> _saveBackupToDevice() async {
     try {
       await ExportService.saveBackupFile(
-          'aseel_backup_${_today()}', _buildBackup());
+          'HISBA_backup_${_today()}', _buildBackup());
       setState(() => _bkLast = _today());
       await _saveData();
       _showMsg('تم حفظ ملف النسخة الاحتياطية');
@@ -11703,7 +11703,7 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
                 r.lastPay,
               ]),
         ];
-    await ExportService.saveExcel('debts-${_today()}', {
+    await ExportService.saveExcel('HISBA_debts_${_today()}', {
       'ديون الزبائن': sheet(true),
       'ديون الموردين': sheet(false),
     });
@@ -12451,7 +12451,7 @@ class _ProfitabilityPageState extends State<ProfitabilityPage> {
                               x.margin,
                             ]),
                       ];
-                  ExportService.saveExcel('profitability', {
+                  ExportService.saveExcel('HISBA_profitability', {
                     'ربحية الأصناف': sheet(_byItem(), true),
                     'ربحية الزبائن': sheet(_byCustomer(), false),
                   });
