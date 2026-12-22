@@ -30,9 +30,9 @@ class AlAseelApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: kBlue),
-        scaffoldBackgroundColor: const Color(0xFFF2F4F8),
+        scaffoldBackgroundColor: const Color(0xFFF1F5F9),
         appBarTheme: const AppBarTheme(
-          backgroundColor: kBlue,
+          backgroundColor: Color(0xFF1E3A8A),
           foregroundColor: Colors.white,
           centerTitle: true,
           elevation: 0,
@@ -1115,27 +1115,27 @@ class HomeTile extends StatelessWidget {
     final color = colorOrNull ?? _SectionColor.of(context);
     if (soft) {
       return InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Container(
-          height: 112,
+          height: 106,
           padding: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
             color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE3E6EC), width: 1.4),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: color.withValues(alpha: 0.12),
                 ),
-                child: Icon(icon, size: 28, color: color),
+                child: Icon(icon, size: 22, color: color),
               ),
               const SizedBox(height: 8),
               Text(label,
@@ -1143,7 +1143,7 @@ class HomeTile extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontSize: 14, color: Color(0xFF3C4043))),
+                      fontSize: 13.5, color: Color(0xFF1E293B))),
             ],
           ),
         ),
@@ -1180,6 +1180,30 @@ class HomeTile extends StatelessWidget {
   }
 }
 
+/// الترميز اللوني الوظيفي للأيقونات
+Color _tileColor(String label) {
+  if (label.contains('مرتجع')) return const Color(0xFFF59E0B);
+  if (label.contains('حركة')) return const Color(0xFF0284C7);
+  if (label.contains('الديون') ||
+      label.contains('المستحقات') ||
+      label.contains('الأقساط')) {
+    return const Color(0xFFD97706);
+  }
+  if (label.contains('المبيعات') || label.contains('القبض')) {
+    return const Color(0xFF10B981);
+  }
+  if (label.contains('المشتريات') || label.contains('الصرف')) {
+    return const Color(0xFFEF4444);
+  }
+  if (label.contains('المواد') ||
+      label.contains('المخازن') ||
+      label.contains('جرد') ||
+      label.contains('أسعار')) {
+    return const Color(0xFF4F46E5);
+  }
+  return const Color(0xFF0284C7);
+}
+
 /// خيار فرعي داخل بطاقة قسم في القائمة الجانبية
 class _DrawerOpt {
   final String label;
@@ -1206,11 +1230,11 @@ class BlueSection extends StatelessWidget {
   const BlueSection({super.key, required this.title, required this.tiles});
 
   static (IconData, Color) _style(String t) {
-    if (t.contains('استعراض')) return (Icons.list_alt, kBlue);
-    if (t.contains('المواد')) return (Icons.inventory_2_outlined, const Color(0xFF2E7D32));
-    if (t.contains('الاستعلام')) return (Icons.search, const Color(0xFFB85C00));
-    if (t.contains('الحسابات')) return (Icons.groups_outlined, const Color(0xFF0D5FB8));
-    if (t.contains('الديون')) return (Icons.account_balance_wallet_outlined, const Color(0xFF0D5FB8));
+    if (t.contains('استعراض')) return (Icons.list_alt, const Color(0xFF0284C7));
+    if (t.contains('المواد')) return (Icons.inventory_2_outlined, const Color(0xFF4F46E5));
+    if (t.contains('الاستعلام')) return (Icons.search, const Color(0xFF0284C7));
+    if (t.contains('الحسابات')) return (Icons.groups_outlined, const Color(0xFF0284C7));
+    if (t.contains('الديون')) return (Icons.account_balance_wallet_outlined, const Color(0xFFD97706));
     if (t.contains('التقارير')) return (Icons.bar_chart, const Color(0xFFB85C00));
     return (Icons.settings_outlined, const Color(0xFF0D5FB8));
   }
@@ -1233,12 +1257,12 @@ class BlueSection extends StatelessWidget {
     return _SectionColor(
       color: st.$2,
       child: Container(
-        margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
+        margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
         padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: const Color(0xFFE3E6EC)),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
         child: Column(children: [
           Padding(
@@ -1249,8 +1273,8 @@ class BlueSection extends StatelessWidget {
               Expanded(
                 child: Text(title,
                     style: const TextStyle(
-                        color: Color(0xFF202124),
-                        fontSize: 17,
+                        color: Color(0xFF1E293B),
+                        fontSize: 16,
                         fontWeight: FontWeight.w600)),
               ),
             ]),
@@ -7834,7 +7858,11 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
         );
 
     HomeTile t(IconData icon, String label, VoidCallback fn, {Color? c}) =>
-        HomeTile(icon: icon, label: label, onTap: fn, color: c);
+        HomeTile(
+            icon: icon,
+            label: label,
+            onTap: fn,
+            color: c ?? _tileColor(label));
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -7846,8 +7874,8 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
             margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
             decoration: BoxDecoration(
-              color: kBlueDark,
-              borderRadius: BorderRadius.circular(18),
+              color: const Color(0xFF1E3A8A),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Row(children: [
               stat('رصيد الصندوق', _money(_accBalance(kCash))),
@@ -7858,15 +7886,15 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
           ),
         ),
         InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           onTap: _priceQuery,
           child: Container(
             margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
             padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 14),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE3E6EC), width: 1.4),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
             ),
             child: const Row(
               children: [
@@ -7879,14 +7907,14 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
           ),
         ),
         InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           onTap: () => _openInvoice(type: 'SALE'),
           child: Container(
             margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
             padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 16),
             decoration: BoxDecoration(
-              color: kBlue,
-              borderRadius: BorderRadius.circular(16),
+              color: const Color(0xFF059669),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: const Row(
               children: [
@@ -7914,13 +7942,14 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
                 child: HomeTile(
                     icon: Icons.receipt_long_outlined,
                     label: 'سند جديد',
+                    color: const Color(0xFF10B981),
                     onTap: _openVoucherDialog)),
             const SizedBox(width: 8),
             Expanded(
                 child: HomeTile(
                     icon: Icons.redo,
                     label: 'مرتجع مبيعات',
-                    color: const Color(0xFFC62828),
+                    color: const Color(0xFFF59E0B),
                     onTap: () => _openInvoice(type: 'SALE_RETURN'))),
           ]),
         ),
@@ -7931,7 +7960,7 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
                 child: HomeTile(
                     icon: Icons.redo,
                     label: 'مرتجع مشتريات',
-                    color: const Color(0xFFC62828),
+                    color: const Color(0xFFF59E0B),
                     onTap: () => _openInvoice(type: 'PURCHASE_RETURN'))),
             const SizedBox(width: 8),
             Expanded(
@@ -7988,12 +8017,12 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
           HomeTile(
               icon: Icons.south_east,
               label: 'الديون (لنا)',
-              color: const Color(0xFFC62828),
+              color: const Color(0xFFD97706),
               onTap: () => _openDebts(tab: 0)),
           HomeTile(
               icon: Icons.north_west,
               label: 'المستحقات (علينا)',
-              color: const Color(0xFF2E7D32),
+              color: const Color(0xFFD97706),
               onTap: () => _openDebts(tab: 1)),
           t(Icons.hourglass_bottom, 'أعمار الديون', () => _onMenu('aging')),
           t(Icons.event_repeat,
@@ -8021,11 +8050,11 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
       return Card(
         elevation: 0,
         color: Colors.white,
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: Colors.grey.shade300),
+          side: const BorderSide(color: Color(0xFFE2E8F0)),
         ),
         child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -8043,10 +8072,12 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
             ),
             title: Text(title,
                 style: const TextStyle(
-                    fontWeight: FontWeight.bold, fontSize: 16)),
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14.5,
+                    color: Color(0xFF1E293B))),
             children: [
               for (final o in opts) ...[
-                Divider(height: 1, thickness: 1, color: Colors.grey.shade200),
+                const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
                 ListTile(
                   dense: true,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 18),
@@ -8067,14 +8098,16 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
     }
 
     return Drawer(
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: const Color(0xFFF8FAFC),
       child: Column(
         children: [
-          DrawerHeader(
-            margin: EdgeInsets.zero,
-            decoration: const BoxDecoration(color: kBlue),
-            child: SizedBox(
-              width: double.infinity,
+          Container(
+            height: 140,
+            width: double.infinity,
+            color: const Color(0xFF1E3A8A),
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
+            child: SafeArea(
+              bottom: false,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.end,
@@ -8103,7 +8136,7 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
                 plain(Icons.settings_outlined, 'الإعدادات',
                     () => _onMenu('settings')),
                 const SizedBox(height: 4),
-                section(Icons.bar_chart, 'التقارير المالية', kBlue, [
+                section(Icons.bar_chart, 'التقارير المالية', const Color(0xFF0284C7), [
                   _DrawerOpt('الأرباح والخسائر', () => _onMenu('income')),
                   _DrawerOpt('ملخص الحركة', () => _onMenu('movement')),
                   _DrawerOpt('ميزان المراجعة', () => _onMenu('trial')),
@@ -8116,14 +8149,14 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
                       () => setState(() => _tabIndex = 7)),
                 ]),
                 section(Icons.cloud_sync_outlined, 'النسخ والمزامنة',
-                    const Color(0xFF2E7D32), [
+                    const Color(0xFF10B981), [
                   _DrawerOpt('نسخة احتياطية', () => _onMenu('backup')),
                   _DrawerOpt('استعادة نسخة', () => _onMenu('restore')),
                   _DrawerOpt('تصدير Excel', () => _onMenu('excel')),
                   _DrawerOpt('المزامنة بين الأجهزة', () => _onMenu('sync')),
                 ]),
                 section(Icons.admin_panel_settings_outlined, 'الإدارة',
-                    const Color(0xFFB85C00), [
+                    const Color(0xFFD97706), [
                   _DrawerOpt('المستخدمون والصلاحيات', () => _onMenu('users')),
                   _DrawerOpt('إقفال الفترات', () => _onMenu('period')),
                   _DrawerOpt('إعادة بناء القيود', () => _onMenu('rebuild'),
@@ -8134,17 +8167,30 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
               ],
             ),
           ),
-          Divider(height: 1, color: Colors.grey.shade300),
           SafeArea(
             top: false,
-            child: ListTile(
-              leading: Icon(Icons.logout, color: Colors.red.shade700),
-              title: Text('تسجيل الخروج',
-                  style: TextStyle(color: Colors.red.shade700)),
-              onTap: () {
-                Navigator.pop(context);
-                _onMenu('logout');
-              },
+            child: Card(
+              elevation: 0,
+              color: const Color(0xFFDC2626).withValues(alpha: 0.08),
+              margin: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+                side: BorderSide(
+                    color: const Color(0xFFDC2626).withValues(alpha: 0.35)),
+              ),
+              child: ListTile(
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+                leading: const Icon(Icons.logout, color: Color(0xFFDC2626)),
+                title: const Text('تسجيل الخروج',
+                    style: TextStyle(
+                        color: Color(0xFFDC2626),
+                        fontWeight: FontWeight.w600)),
+                onTap: () {
+                  Navigator.pop(context);
+                  _onMenu('logout');
+                },
+              ),
             ),
           ),
         ],
