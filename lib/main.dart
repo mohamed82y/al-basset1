@@ -1180,6 +1180,14 @@ class HomeTile extends StatelessWidget {
   }
 }
 
+/// خيار فرعي داخل بطاقة قسم في القائمة الجانبية
+class _DrawerOpt {
+  final String label;
+  final VoidCallback fn;
+  final Color? color;
+  const _DrawerOpt(this.label, this.fn, {this.color});
+}
+
 /// لون القسم (يرثه HomeTile إن لم يحدد لوناً)
 class _SectionColor extends InheritedWidget {
   final Color color;
@@ -7992,49 +8000,13 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
               _overdueCount() > 0 ? 'الأقساط (${_overdueCount()} متأخر)' : 'الأقساط',
               _openInstallments),
         ]),
-        BlueSection(title: 'التقارير المالية', tiles: [
-          t(Icons.trending_up, 'الأرباح والخسائر', () => _onMenu('income')),
-          t(Icons.summarize_outlined, 'ملخص الحركة',
-              () => _onMenu('movement')),
-          t(Icons.balance, 'ميزان المراجعة', () => _onMenu('trial')),
-          t(Icons.account_balance_outlined, 'الميزانية العمومية',
-              () => _onMenu('balance')),
-          t(Icons.show_chart, 'لوحة الأرباح', () => _onMenu('chart')),
-          t(Icons.pie_chart_outline, 'تقرير الربحية',
-              () => _onMenu('profitability')),
-          t(Icons.folder_copy_outlined, 'تقرير المجموعات',
-              () => _onMenu('groupsreport')),
-          t(Icons.bar_chart, 'تقارير مفصلة', () => _onMenu('reports')),
-          t(Icons.notifications_active_outlined, 'لوحة اليوم والتنبيهات',
-              () => setState(() => _tabIndex = 7)),
-        ]),
-        BlueSection(title: 'النسخ والإدارة', tiles: [
-          t(Icons.business_outlined, 'الشركات والحسابات',
-              () => _chooseCompany()),
-          t(Icons.backup_outlined, 'نسخة احتياطية', () => _onMenu('backup')),
-          t(Icons.restore, 'استعادة نسخة', () => _onMenu('restore')),
-          t(Icons.table_chart_outlined, 'تصدير Excel',
-              () => _onMenu('excel')),
-          t(Icons.sync, 'المزامنة بين الأجهزة', () => _onMenu('sync')),
-          t(Icons.admin_panel_settings_outlined, 'المستخدمون والصلاحيات',
-              () => _onMenu('users')),
-          t(Icons.settings_outlined, 'الإعدادات', () => _onMenu('settings')),
-          t(Icons.lock_clock, 'إقفال الفترات', () => _onMenu('period')),
-          t(Icons.build_outlined, 'إعادة بناء القيود',
-              () => _onMenu('rebuild'),
-              c: Colors.orange.shade800),
-          t(Icons.delete_forever_outlined, 'تصفير البيانات',
-              () => _onMenu('reset'),
-              c: Colors.red.shade700),
-          t(Icons.logout, 'تسجيل الخروج', () => _onMenu('logout'),
-              c: Colors.red.shade700),
-        ]),
       ],
     );
   }
 
   Widget _drawer() {
-    Widget item(IconData icon, String label, VoidCallback fn) => ListTile(
+    // عنصر عادي (بدون قسم منسدل)
+    Widget plain(IconData icon, String label, VoidCallback fn) => ListTile(
           leading: Icon(icon, color: kBlue),
           title: Text(label),
           onTap: () {
@@ -8042,42 +8014,139 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
             fn();
           },
         );
+
+    // بطاقة قسم منسدل
+    Widget section(
+        IconData icon, String title, Color color, List<_DrawerOpt> opts) {
+      return Card(
+        elevation: 0,
+        color: Colors.white,
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: Colors.grey.shade300),
+        ),
+        child: Theme(
+          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+          child: ExpansionTile(
+            tilePadding: const EdgeInsets.symmetric(horizontal: 14),
+            childrenPadding: EdgeInsets.zero,
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: color, size: 22),
+            ),
+            title: Text(title,
+                style: const TextStyle(
+                    fontWeight: FontWeight.bold, fontSize: 16)),
+            children: [
+              for (final o in opts) ...[
+                Divider(height: 1, thickness: 1, color: Colors.grey.shade200),
+                ListTile(
+                  dense: true,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+                  title: Text(o.label,
+                      style: TextStyle(fontSize: 15, color: o.color)),
+                  trailing: Icon(Icons.arrow_forward_ios,
+                      size: 14, color: Colors.grey.shade600),
+                  onTap: () {
+                    Navigator.pop(context);
+                    o.fn();
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
+
     return Drawer(
-      child: ListView(
-        padding: EdgeInsets.zero,
+      backgroundColor: Colors.grey.shade100,
+      child: Column(
         children: [
           DrawerHeader(
             margin: EdgeInsets.zero,
             decoration: const BoxDecoration(color: kBlue),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.end,
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(_shopName,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 4),
+                  Text(
+                      '${_currentUser?['username'] ?? ''} • ${_currentUser?['role'] ?? ''}',
+                      style: const TextStyle(color: Colors.white70)),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(top: 6, bottom: 12),
               children: [
-                Text(_shopName,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold)),
+                plain(Icons.home_outlined, 'الرئيسية',
+                    () => setState(() => _tabIndex = 0)),
+                plain(Icons.business_outlined, 'الشركات والحسابات',
+                    () => _chooseCompany()),
+                plain(Icons.settings_outlined, 'الإعدادات',
+                    () => _onMenu('settings')),
                 const SizedBox(height: 4),
-                Text(
-                    '${_currentUser?['username'] ?? ''} • ${_currentUser?['role'] ?? ''}',
-                    style: const TextStyle(color: Colors.white70)),
+                section(Icons.bar_chart, 'التقارير المالية', kBlue, [
+                  _DrawerOpt('الأرباح والخسائر', () => _onMenu('income')),
+                  _DrawerOpt('ملخص الحركة', () => _onMenu('movement')),
+                  _DrawerOpt('ميزان المراجعة', () => _onMenu('trial')),
+                  _DrawerOpt('الميزانية العمومية', () => _onMenu('balance')),
+                  _DrawerOpt('لوحة الأرباح', () => _onMenu('chart')),
+                  _DrawerOpt('تقرير الربحية', () => _onMenu('profitability')),
+                  _DrawerOpt('تقرير المجموعات', () => _onMenu('groupsreport')),
+                  _DrawerOpt('تقارير مفصلة', () => _onMenu('reports')),
+                  _DrawerOpt('لوحة اليوم والتنبيهات',
+                      () => setState(() => _tabIndex = 7)),
+                ]),
+                section(Icons.cloud_sync_outlined, 'النسخ والمزامنة',
+                    const Color(0xFF2E7D32), [
+                  _DrawerOpt('نسخة احتياطية', () => _onMenu('backup')),
+                  _DrawerOpt('استعادة نسخة', () => _onMenu('restore')),
+                  _DrawerOpt('تصدير Excel', () => _onMenu('excel')),
+                  _DrawerOpt('المزامنة بين الأجهزة', () => _onMenu('sync')),
+                ]),
+                section(Icons.admin_panel_settings_outlined, 'الإدارة',
+                    const Color(0xFFB85C00), [
+                  _DrawerOpt('المستخدمون والصلاحيات', () => _onMenu('users')),
+                  _DrawerOpt('إقفال الفترات', () => _onMenu('period')),
+                  _DrawerOpt('إعادة بناء القيود', () => _onMenu('rebuild'),
+                      color: Colors.orange.shade800),
+                  _DrawerOpt('تصفير البيانات', () => _onMenu('reset'),
+                      color: Colors.red.shade700),
+                ]),
               ],
             ),
           ),
-          item(Icons.home_outlined, 'الرئيسية',
-              () => setState(() => _tabIndex = 0)),
-          item(Icons.business_outlined, 'الشركات والحسابات',
-              () => _chooseCompany()),
-          item(Icons.settings_outlined, 'الإعدادات',
-              () => _onMenu('settings')),
-          item(Icons.backup_outlined, 'نسخة احتياطية',
-              () => _onMenu('backup')),
-          item(Icons.sync, 'المزامنة بين الأجهزة', () => _onMenu('sync')),
-          item(Icons.admin_panel_settings_outlined, 'المستخدمون والصلاحيات',
-              () => _onMenu('users')),
-          const Divider(),
-          item(Icons.logout, 'تسجيل الخروج', () => _onMenu('logout')),
+          Divider(height: 1, color: Colors.grey.shade300),
+          SafeArea(
+            top: false,
+            child: ListTile(
+              leading: Icon(Icons.logout, color: Colors.red.shade700),
+              title: Text('تسجيل الخروج',
+                  style: TextStyle(color: Colors.red.shade700)),
+              onTap: () {
+                Navigator.pop(context);
+                _onMenu('logout');
+              },
+            ),
+          ),
         ],
       ),
     );
