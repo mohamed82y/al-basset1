@@ -1424,6 +1424,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _syncStatusText = '';
   String? _syncToken;
   DateTime? _syncTokenExp;
+  String _syncUid = ''; // معرّف حساب السحابة (user_id)
+  bool _cloudOwner = false; // هل الحساب الحالي هو المالك
+  String _acctSubText = ''; // حالة اشتراك الحساب
+  static const String _dashUrl =
+      'https://mohamed82y.github.io/al-basset1/tools/owner_dashboard.html';
   Timer? _syncTimer;
   Timer? _syncDebounce;
 
@@ -1559,8 +1564,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final rPhone = prefs.getString('rc_phone');
     final logo64 = prefs.getString('shop_logo') ?? '';
     final sOn = prefs.getBool('sync_on') ?? false;
-    final sUrl = prefs.getString('sync_url') ?? '';
-    final sKey = prefs.getString('sync_key') ?? '';
+    final sOwner = prefs.getBool('sync_owner') ?? false;
+    final sSub = prefs.getString('sync_sub') ?? '';
     final sEmail = prefs.getString('sync_email') ?? '';
     final sPass = prefs.getString('sync_pass') ?? '';
     final sVer = prefs.getInt('sync_ver') ?? 0;
@@ -1582,9 +1587,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (rPhone != null) _rcPhone = rPhone;
       _logoB64 = logo64;
       ExportService.shopLogo = logo64.isEmpty ? null : base64Decode(logo64);
-      _syncOn = sOn && sUrl.isNotEmpty && sKey.isNotEmpty;
-      _syncUrl = sUrl;
-      _syncKey = sKey;
+      _syncOn = sOn && sEmail.isNotEmpty;
+      _syncUrl = kSubUrl;
+      _syncKey = kSubKey;
+      _cloudOwner = sOwner;
+      _acctSubText = sSub;
       _syncEmail = sEmail;
       _syncPass = sPass;
       _syncVer = sVer;
@@ -4288,16 +4295,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   // ───────────────────────── المزامنة بين الأجهزة (Supabase) ─────────────────────────
 
-  static const String _syncSql = """create table if not exists shop_data (
-  id int primary key,
-  version bigint not null default 0,
-  data text not null default '',
-  updated_by text,
-  updated_at timestamptz default now()
-);
-insert into shop_data (id, version, data) values (1, 0, '') on conflict (id) do nothing;
-alter table shop_data enable row level security;
-create policy "auth all" on shop_data for all to authenticated using (true) with check (true);""";
 
   Future<(int, String)> _httpCall(String method, String url,
       Map<String, String> headers,
@@ -4322,8 +4319,8 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
   Future<void> _syncPersist() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('sync_on', _syncOn);
-    await prefs.setString('sync_url', _syncUrl);
-    await prefs.setString('sync_key', _syncKey);
+    await prefs.setBool('sync_owner', _cloudOwner);
+    await prefs.setString('sync_sub', _acctSubText);
     await prefs.setString('sync_email', _syncEmail);
     await prefs.setString('sync_pass', _syncPass);
     await prefs.setInt('sync_ver', _syncVer);
@@ -4353,7 +4350,89 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
     _syncToken = m['access_token'].toString();
     _syncTokenExp = DateTime.now()
         .add(Duration(seconds: (m['expires_in'] as num?)?.toInt() ?? 3600));
+    final u = m['user'];
+    if (u is Map && u['id'] != null) _syncUid = u['id'].toString();
+    await _syncRefreshAccount(_syncToken!);
     return _syncToken!;
+  }
+
+  /// إنشاء حساب جديد (تجربة مجانية 14 يوماً تُنشأ من السيرفر).
+  /// يعيد true إن كان الدخول مباشراً، و false إن كان التأكيد عبر البريد مطلوباً.
+  Future<bool> _syncSignUp() async {
+    final (code, body) = await _httpCall(
+      'POST',
+      '$_syncUrl/auth/v1/signup',
+      {'apikey': _syncKey, 'Content-Type': 'application/json'},
+      jsonEncode({'email': _syncEmail, 'password': _syncPass}),
+    );
+    if (code != 200 && code != 201) {
+      var msg = '';
+      try {
+        final e = jsonDecode(body) as Map<String, dynamic>;
+        msg = (e['msg'] ?? e['error_description'] ?? e['message'] ?? '')
+            .toString();
+      } catch (_) {}
+      if (msg.toLowerCase().contains('already')) {
+        throw Exception('هذا البريد مسجل مسبقاً، استخدم «تسجيل الدخول»');
+      }
+      if (msg.toLowerCase().contains('password')) {
+        throw Exception('كلمة المرور ضعيفة (6 أحرف على الأقل)');
+      }
+      throw Exception('تعذر إنشاء الحساب ($code) $msg');
+    }
+    final m = jsonDecode(body) as Map<String, dynamic>;
+    return m['access_token'] != null;
+  }
+
+  /// يقرأ حالة اشتراك الحساب وهل هو المالك (لا يوقف المزامنة عند الفشل).
+  Future<void> _syncRefreshAccount(String token) async {
+    try {
+      final h = {
+        'apikey': _syncKey,
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      };
+      final (c1, b1) = await _httpCall(
+        'GET',
+        '$_syncUrl/rest/v1/app_subscriptions?user_id=eq.$_syncUid&select=expires_at,plan_type,is_active&limit=1',
+        h,
+      );
+      if (c1 == 200) {
+        final l = jsonDecode(b1) as List;
+        if (l.isEmpty) {
+          _acctSubText = 'لا يوجد اشتراك';
+        } else {
+          final r = l.first as Map;
+          final exp = DateTime.tryParse((r['expires_at'] ?? '').toString());
+          final active = r['is_active'] != false;
+          final trial = (r['plan_type'] ?? '').toString() == 'trial';
+          if (!active) {
+            _acctSubText = 'موقوف';
+          } else if (exp == null) {
+            _acctSubText = 'مفعّلة';
+          } else {
+            final days = exp.difference(DateTime.now()).inDays;
+            if (exp.isBefore(DateTime.now())) {
+              _acctSubText = 'منتهية';
+            } else if (trial) {
+              _acctSubText = 'تجريبية • متبقي ${days + 1} يوم';
+            } else if (exp.year >= 2099) {
+              _acctSubText = 'مفعّلة • مدى الحياة';
+            } else {
+              _acctSubText = 'مفعّلة حتى ${exp.toLocal().toString().substring(0, 10)}';
+            }
+          }
+        }
+      }
+      final (c2, b2) =
+          await _httpCall('POST', '$_syncUrl/rest/v1/rpc/is_owner', h, '{}');
+      if (c2 == 200) {
+        final o = b2.trim() == 'true';
+        if (o != _cloudOwner && mounted) setState(() => _cloudOwner = o);
+        _cloudOwner = o;
+      }
+      await _syncPersist();
+    } catch (_) {}
   }
 
   Future<Map<String, String>> _syncHeaders({bool prefer = false}) async {
@@ -4368,15 +4447,19 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
 
   Future<Map<String, dynamic>> _syncFetch({bool full = false}) async {
     final cols = full ? 'version,data,updated_by' : 'version,updated_by';
+    final h = await _syncHeaders();
     final (code, body) = await _httpCall(
       'GET',
-      '$_syncUrl/rest/v1/shop_data?id=eq.1&select=$cols',
-      await _syncHeaders(),
+      '$_syncUrl/rest/v1/shop_data?user_id=eq.$_syncUid&select=$cols',
+      h,
     );
-    if (code != 200) throw Exception('تعذر قراءة السحابة ($code)');
+    if (code != 200) {
+      throw Exception('تعذر قراءة السحابة ($code) — تأكد من تشغيل ملف SQL في Supabase');
+    }
     final l = jsonDecode(body) as List;
     if (l.isEmpty) {
-      throw Exception('جدول shop_data غير جاهز: شغّل كود SQL في Supabase');
+      // حساب جديد لا توجد له بيانات بعد
+      return {'version': 0, 'data': '', 'updated_by': ''};
     }
     return Map<String, dynamic>.from(l.first as Map);
   }
@@ -4384,18 +4467,30 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
   /// true = رُفعت البيانات، false = تعارض (تغيّر الإصدار على السحابة).
   Future<bool> _syncPush() async {
     final next = _syncVer + 1;
-    final (code, body) = await _httpCall(
-      'PATCH',
-      '$_syncUrl/rest/v1/shop_data?id=eq.1&version=eq.$_syncVer&select=version',
-      await _syncHeaders(prefer: true),
-      jsonEncode({
-        'version': next,
-        'data': _buildBackup(),
-        'updated_by': _currentUser?['username']?.toString() ?? '',
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }),
-    );
-    if (code != 200) throw Exception('تعذر رفع البيانات ($code)');
+    final h = await _syncHeaders(prefer: true);
+    final payload = {
+      'version': next,
+      'data': _buildBackup(),
+      'updated_by': _currentUser?['username']?.toString() ?? '',
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    };
+    final (code, body) = _syncVer == 0
+        ? await _httpCall(
+            'POST',
+            '$_syncUrl/rest/v1/shop_data?on_conflict=user_id&select=version',
+            {
+              ...h,
+              'Prefer': 'return=representation,resolution=ignore-duplicates'
+            },
+            jsonEncode({...payload, 'user_id': _syncUid}),
+          )
+        : await _httpCall(
+            'PATCH',
+            '$_syncUrl/rest/v1/shop_data?user_id=eq.$_syncUid&version=eq.$_syncVer&select=version',
+            h,
+            jsonEncode(payload),
+          );
+    if (code != 200 && code != 201) throw Exception('تعذر رفع البيانات ($code)');
     final l = jsonDecode(body) as List;
     if (l.isEmpty) return false;
     _syncVer = next;
@@ -4570,130 +4665,137 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
   }
 
   void _openSync() {
-    final urlC = TextEditingController(text: _syncUrl);
-    final keyC = TextEditingController(text: _syncKey);
     final mailC = TextEditingController(text: _syncEmail);
     final passC = TextEditingController(text: _syncPass);
     var working = false;
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setD) => AlertDialog(
-          title: const Text('المزامنة بين الأجهزة'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _syncOn
-                      ? (_syncCo == _coId
-                          ? 'مفعّلة • $_syncStatusText${_syncLast.isEmpty ? '' : '\nآخر مزامنة: $_syncLast'}'
-                          : 'مفعّلة لشركة أخرى. اضغط «حفظ وتفعيل» لنقلها إلى هذه الشركة')
-                      : 'غير مفعّلة',
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: _syncOn ? Colors.green.shade700 : Colors.grey),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: urlC,
-                  keyboardType: TextInputType.url,
-                  decoration: const InputDecoration(
-                      labelText: 'رابط المشروع (Project URL)'),
-                ),
-                TextField(
-                  controller: keyC,
-                  decoration: const InputDecoration(
-                      labelText: 'المفتاح العام (anon public key)'),
-                ),
-                TextField(
-                  controller: mailC,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration:
-                      const InputDecoration(labelText: 'بريد حساب المزامنة'),
-                ),
-                TextField(
-                  controller: passC,
-                  obscureText: true,
-                  decoration:
-                      const InputDecoration(labelText: 'كلمة مرور الحساب'),
-                ),
-                const SizedBox(height: 8),
-                TextButton.icon(
+        builder: (ctx, setD) {
+          Future<void> go(bool signup) async {
+            final mail = mailC.text.trim();
+            if (mail.isEmpty || passC.text.isEmpty) {
+              _showMsg('أدخل البريد الإلكتروني وكلمة المرور');
+              return;
+            }
+            setD(() => working = true);
+            _syncCo = _coId;
+            _syncUrl = kSubUrl;
+            _syncKey = kSubKey;
+            _syncEmail = mail;
+            _syncPass = passC.text;
+            _syncToken = null;
+            _syncTokenExp = null;
+            var ok = false;
+            try {
+              if (signup) {
+                final direct = await _syncSignUp();
+                if (!direct) {
+                  _showMsg(
+                      'تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد ثم اضغط «تسجيل الدخول»');
+                  if (ctx.mounted) setD(() => working = false);
+                  return;
+                }
+              }
+              ok = await _syncConnect();
+            } catch (e) {
+              _showMsg('$e'.replaceFirst('Exception: ', ''));
+            }
+            if (ok) {
+              setState(() {
+                _syncOn = true;
+                _syncStatusText = 'متزامن';
+              });
+            }
+            await _syncPersist();
+            if (ctx.mounted) {
+              if (ok) {
+                Navigator.pop(ctx);
+              } else {
+                setD(() => working = false);
+              }
+            }
+          }
+
+          return AlertDialog(
+            title: const Text('حساب السحابة والمزامنة'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _syncOn
+                        ? (_syncCo == _coId
+                            ? 'مفعّلة • $_syncStatusText${_syncLast.isEmpty ? '' : '\nآخر مزامنة: $_syncLast'}'
+                            : 'مفعّلة لشركة أخرى. اضغط «تسجيل الدخول» لنقلها إلى هذه الشركة')
+                        : 'غير مفعّلة',
+                    style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: _syncOn ? Colors.green.shade700 : Colors.grey),
+                  ),
+                  if (_acctSubText.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text('الاشتراك: $_acctSubText',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: _acctSubText.startsWith('مفعّلة')
+                                  ? Colors.green.shade700
+                                  : (_acctSubText.startsWith('تجريبية')
+                                      ? Colors.orange.shade800
+                                      : Colors.red.shade700))),
+                    ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: mailC,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration:
+                        const InputDecoration(labelText: 'البريد الإلكتروني'),
+                  ),
+                  TextField(
+                    controller: passC,
+                    obscureText: true,
+                    decoration:
+                        const InputDecoration(labelText: 'كلمة المرور'),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                      'استخدم نفس البريد وكلمة المرور على كل جهاز لتتزامن بياناتك بين أجهزتك فقط. بياناتك مفصولة تماماً عن باقي المشتركين.',
+                      style: TextStyle(fontSize: 12, color: Colors.grey)),
+                ],
+              ),
+            ),
+            actions: [
+              if (_syncOn)
+                TextButton(
                   onPressed: () async {
-                    await Clipboard.setData(const ClipboardData(text: _syncSql));
-                    _showMsg('تم نسخ كود SQL، الصقه في SQL Editor داخل Supabase');
+                    setState(() => _syncOn = false);
+                    await _syncPersist();
+                    if (ctx.mounted) Navigator.pop(ctx);
+                    _showMsg('أُوقفت المزامنة على هذا الجهاز');
                   },
-                  icon: const Icon(Icons.copy, size: 18),
-                  label: const Text('نسخ كود إعداد الجدول (SQL)'),
+                  child: const Text('إيقاف'),
                 ),
-                const Text(
-                    'أدخل نفس البيانات على كل جهاز. التعارض يحدث فقط إن عُدّلت البيانات على جهازين دون اتصال.',
-                    style: TextStyle(fontSize: 12, color: Colors.grey)),
-              ],
-            ),
-          ),
-          actions: [
-            if (_syncOn)
+              if (_syncOn)
+                TextButton(
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await _syncTick(manual: true);
+                  },
+                  child: const Text('مزامنة الآن'),
+                ),
               TextButton(
-                onPressed: () async {
-                  setState(() => _syncOn = false);
-                  await _syncPersist();
-                  if (ctx.mounted) Navigator.pop(ctx);
-                  _showMsg('أُوقفت المزامنة على هذا الجهاز');
-                },
-                child: const Text('إيقاف'),
+                onPressed: working ? null : () => go(true),
+                child: const Text('إنشاء حساب جديد (تجربة مجانية 14 يوماً)'),
               ),
-            if (_syncOn)
-              TextButton(
-                onPressed: () async {
-                  Navigator.pop(ctx);
-                  await _syncTick(manual: true);
-                },
-                child: const Text('مزامنة الآن'),
+              ElevatedButton(
+                onPressed: working ? null : () => go(false),
+                child: Text(working ? 'جاري الاتصال...' : 'تسجيل الدخول'),
               ),
-            ElevatedButton(
-              onPressed: working
-                  ? null
-                  : () async {
-                      var url = urlC.text.trim();
-                      while (url.endsWith('/')) {
-                        url = url.substring(0, url.length - 1);
-                      }
-                      if (url.isEmpty ||
-                          keyC.text.trim().isEmpty ||
-                          mailC.text.trim().isEmpty ||
-                          passC.text.isEmpty) {
-                        _showMsg('أكمل كل الحقول');
-                        return;
-                      }
-                      setD(() => working = true);
-                      _syncCo = _coId;
-                      _syncUrl = url;
-                      _syncKey = keyC.text.trim();
-                      _syncEmail = mailC.text.trim();
-                      _syncPass = passC.text;
-                      final ok = await _syncConnect();
-                      if (ok) {
-                        setState(() {
-                          _syncOn = true;
-                          _syncStatusText = 'متزامن';
-                        });
-                      }
-                      await _syncPersist();
-                      if (ctx.mounted) {
-                        if (ok) {
-                          Navigator.pop(ctx);
-                        } else {
-                          setD(() => working = false);
-                        }
-                      }
-                    },
-              child: Text(working ? 'جاري الاتصال...' : 'حفظ وتفعيل'),
-            ),
-          ],
-        ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -8133,6 +8235,13 @@ create policy "auth all" on shop_data for all to authenticated using (true) with
                     () => setState(() => _tabIndex = 0)),
                 plain(Icons.business_outlined, 'الشركات والحسابات',
                     () => _chooseCompany()),
+                if (_cloudOwner)
+                  plain(Icons.dashboard_customize_outlined, 'لوحة المالك (ويب)',
+                      () async {
+                    final ok = await launchUrl(Uri.parse(_dashUrl),
+                        mode: LaunchMode.externalApplication);
+                    if (!ok) _showMsg('تعذر فتح الرابط');
+                  }),
                 plain(Icons.settings_outlined, 'الإعدادات',
                     () => _onMenu('settings')),
                 const SizedBox(height: 4),

@@ -59,17 +59,13 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 </head>
 <body>
 <header>
-  <div><h1 id="shop">لوحة المالك</h1><small id="upd"></small></div>
+  <div><h1 id="shop">لوحة المالك</h1><small id="upd"></small><br><small id="mySub"></small></div>
   <div><button class="ghost hide" id="refresh">تحديث</button> <button class="ghost hide" id="logout">خروج</button></div>
 </header>
 
 <div class="login" id="login">
   <b>تسجيل الدخول</b>
-  <label>رابط Supabase</label>
-  <input id="url" dir="ltr" value="https://qfplzujpskqudeqmoxth.supabase.co">
-  <label>المفتاح العام (publishable)</label>
-  <input id="key" dir="ltr" value="sb_publishable_MPTCKMD-2o5mA8QjqTq7xQ_2C0t-jWP">
-  <label>البريد الإلكتروني (نفس حساب المزامنة)</label>
+  <label>البريد الإلكتروني (نفس حساب التطبيق)</label>
   <input id="email" type="email" dir="ltr" autocomplete="username">
   <label>كلمة المرور</label>
   <input id="pass" type="password" dir="ltr" autocomplete="current-password">
@@ -108,37 +104,50 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 const $ = id => document.getElementById(id);
 const fmt = n => { n = Number(n)||0; const a=Math.abs(n); const s = a%1===0 ? a.toLocaleString('en-US') : a.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); return (n<0?'-':'')+s; };
 const esc = t => String(t??'').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let token = null;
+const SB_URL = 'https://qfplzujpskqudeqmoxth.supabase.co';
+const SB_KEY = 'sb_publishable_MPTCKMD-2o5mA8QjqTq7xQ_2C0t-jWP';
+let token = null, uid = null, isOwner = false;
 
-try { $('email').value = localStorage.getItem('od_email') || ''; $('url').value = localStorage.getItem('od_url') || $('url').value; $('key').value = localStorage.getItem('od_key') || $('key').value; } catch(e){}
+try { $('email').value = localStorage.getItem('od_email') || ''; } catch(e){}
 
 async function login(){
   $('err').textContent = '';
-  const url = $('url').value.trim().replace(/\/$/,''), key = $('key').value.trim();
   try{
-    const r = await fetch(url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});
+    const r = await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('pass').value})});
     const j = await r.json();
     if(!r.ok) throw new Error(j.error_description||j.msg||'بيانات الدخول غير صحيحة');
-    token = j.access_token;
-    try{ localStorage.setItem('od_email',$('email').value.trim()); localStorage.setItem('od_url',url); localStorage.setItem('od_key',key);}catch(e){}
+    token = j.access_token; uid = j.user && j.user.id;
+    try{ localStorage.setItem('od_email',$('email').value.trim()); }catch(e){}
     $('pass').value='';
     await load();
   }catch(e){ $('err').textContent = e.message; }
 }
 
-function H(){ return {apikey:$('key').value.trim(),Authorization:'Bearer '+token,'Content-Type':'application/json'}; }
-function U(){ return $('url').value.trim().replace(/\/$/,''); }
+function H(){ return {apikey:SB_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'}; }
+function U(){ return SB_URL; }
 
 async function load(){
   $('login').classList.add('hide'); $('app').classList.remove('hide');
   $('refresh').classList.remove('hide'); $('logout').classList.remove('hide');
+  try{ const r = await fetch(U()+'/rest/v1/rpc/is_owner',{method:'POST',headers:H(),body:'{}'}); isOwner = r.ok && (await r.json()) === true; }catch(e){ isOwner = false; }
+  $('tabSubs').classList.toggle('hide', !isOwner);
+  if(!isOwner){ $('tab-subs').classList.add('hide'); await loadMySub(); await loadOverview(); return; }
   await Promise.all([loadOverview(), loadSubs()]);
 }
 
+async function loadMySub(){
+  try{
+    const r = await fetch(U()+'/rest/v1/app_subscriptions?user_id=eq.'+uid+'&select=expires_at,plan_type,is_active&limit=1',{headers:H()});
+    const l = r.ok ? await r.json() : [];
+    if(!l.length){ $('mySub').textContent = 'الاشتراك: غير موجود'; return; }
+    const x = l[0], end = new Date(x.expires_at), left = Math.ceil((end - new Date())/864e5);
+    $('mySub').textContent = 'الاشتراك: ' + (!x.is_active ? 'موقوف' : end < new Date() ? 'منتهي' : (x.plan_type==='trial' ? 'تجريبي' : 'مفعّل') + ' • ينتهي ' + dstr(end) + ' (' + left + ' يوم)');
+  }catch(e){}
+}
 async function loadOverview(){
   $('ovMsg').classList.add('hide'); $('tab-ov').classList.remove('hide');
   try{
-    const r = await fetch(U()+'/rest/v1/shop_data?id=eq.1&select=data,updated_at,updated_by',{headers:H()});
+    const r = await fetch(U()+'/rest/v1/shop_data?user_id=eq.'+uid+'&select=data,updated_at,updated_by',{headers:H()});
     if(!r.ok) throw new Error('تعذر قراءة البيانات ('+r.status+')');
     const rows = await r.json();
     if(!rows.length || !rows[0].data) throw new Error('لا توجد بيانات مرفوعة بعد. شغّل المزامنة من التطبيق أولاً.');
@@ -171,6 +180,7 @@ async function loadSubs(){
   const r = await fetch(U()+'/rest/v1/app_subscriptions?select=*&order=trial_start.desc',{headers:H()});
   if(!r.ok){ $('subTable').innerHTML='<div class="empty">تعذر قراءة الاشتراكات ('+r.status+'). تأكد من سياسات الجدول (ملف tools/supabase_subscriptions.sql).</div>'; return; }
   subs = await r.json();
+  subs = subs.filter(x=>x.subscription_end);
   renderSubs();
 }
 function renderSubs(){
@@ -181,7 +191,7 @@ function renderSubs(){
   const q = $('subQ').value.trim().toLowerCase();
   const isNew = x => (srvNow - new Date(x.trial_start)) < 3*864e5;
   const list = subs.filter(x=>(subFilter==='all'||(subFilter==='new'?isNew(x):subState(x)===subFilter)) &&
-    (!q || [x.device_id,x.shop_name,x.phone_number,x.notes].join(' ').toLowerCase().includes(q)));
+    (!q || [x.device_id,x.email,x.shop_name,x.phone_number,x.notes].join(' ').toLowerCase().includes(q)));
   if(!list.length){ $('subTable').innerHTML='<div class="empty">لا توجد أجهزة</div>'; return; }
   const planName = {trial:'تجريبي',monthly:'شهري',yearly:'سنوي',lifetime:'مدى الحياة'};
   $('subTable').innerHTML = '<table><tr><th>الجهاز</th><th>الخطة</th><th>ينتهي</th><th>الحالة</th><th>إجراءات</th></tr>'+list.map(x=>{
@@ -190,8 +200,8 @@ function renderSubs(){
     const life = end.getUTCFullYear() >= 2090;
     const badge = st==='active'?'<span class="badge b-ok">فعّال</span>':st==='expired'?'<span class="badge b-exp">منتهي</span>':'<span class="badge b-off">موقوف</span>';
     const left = life ? 'مدى الحياة' : (st==='expired' ? 'منذ '+(-days)+' يوم' : 'باقي '+days+' يوم');
-    const id = esc(x.device_id);
-    return `<tr><td><b>${esc(x.shop_name||'—')}</b>${isNew(x)?' <span class="badge b-ok" style="background:#fff1dc;color:#b85c00">جديد</span>':''}<div class="dev">${id}</div><div class="dev">${esc(x.phone_number||'')}</div>${x.notes?'<div style="font-size:12px;color:var(--mut)">📝 '+esc(x.notes)+'</div>':''}</td>
+    const id = esc(rk(x));
+    return `<tr><td><b>${esc(x.shop_name||'—')}</b>${isNew(x)?' <span class="badge b-ok" style="background:#fff1dc;color:#b85c00">جديد</span>':''}<div class="dev">${esc(x.device_id ? x.device_id : (x.email||'حساب سحابي'))}</div><div class="dev">${esc(x.phone_number||'')}</div>${x.notes?'<div style="font-size:12px;color:var(--mut)">📝 '+esc(x.notes)+'</div>':''}</td>
       <td>${planName[x.plan_type]||esc(x.plan_type||'')}</td>
       <td class="n">${life?'—':dstr(end)}<div style="font-size:12px;color:var(--mut)">${left}</div></td>
       <td>${badge}</td>
@@ -211,13 +221,15 @@ function renderSubs(){
       </div></td></tr>`;
   }).join('')+'</table>';
 }
+const rk = x => x.device_id ? 'd:'+x.device_id : 'u:'+x.user_id;
 async function patchSub(id, body){
-  const r = await fetch(U()+'/rest/v1/app_subscriptions?device_id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:{...H(),Prefer:'return=minimal'},body:JSON.stringify(body)});
+  const col = id.startsWith('u:') ? 'user_id' : 'device_id';
+  const r = await fetch(U()+'/rest/v1/app_subscriptions?'+col+'=eq.'+encodeURIComponent(id.slice(2)),{method:'PATCH',headers:{...H(),Prefer:'return=minimal'},body:JSON.stringify(body)});
   if(!r.ok){ alert('فشل الحفظ ('+r.status+')'); return false; }
   return true;
 }
 async function subAction(a,id,dv){
-  const x = subs.find(s=>s.device_id===id); if(!x) return;
+  const x = subs.find(s=>rk(s)===id); if(!x) return;
   srvNow = await serverNow();
   const curEnd = new Date(x.subscription_end);
   const base = curEnd > srvNow ? new Date(curEnd) : new Date(srvNow);
