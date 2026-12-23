@@ -4353,6 +4353,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final u = m['user'];
     if (u is Map && u['id'] != null) _syncUid = u['id'].toString();
     await _syncRefreshAccount(_syncToken!);
+    subRefreshTick.value++; // يعيد بوابة الاشتراك فحص الحساب من السيرفر
     return _syncToken!;
   }
 
