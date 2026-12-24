@@ -30,7 +30,7 @@ class AlAseelApp extends StatelessWidget {
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: kBlue),
-        scaffoldBackgroundColor: const Color(0xFFF1F5F9),
+        scaffoldBackgroundColor: const Color(0xFFF4F6F9),
         appBarTheme: const AppBarTheme(
           backgroundColor: Color(0xFF1E3A8A),
           foregroundColor: Colors.white,
@@ -1180,31 +1180,156 @@ class HomeTile extends StatelessWidget {
   }
 }
 
-/// الترميز اللوني الوظيفي للأيقونات
-Color _tileColor(String label) {
-  if (label.contains('مرتجع')) return const Color(0xFFF59E0B);
-  if (label.contains('حركة')) return const Color(0xFF0284C7);
-  if (label.contains('الديون') ||
+/// خيار فرعي داخل بطاقة قسم في القائمة الجانبية
+const Color _kNavy = Color(0xFF1E3A8A);
+const Color _kGreen = Color(0xFF108A54);
+const Color _kOrange = Color(0xFFD97706);
+
+/// ألوان الأيقونة (الأمامية، الخلفية) حسب نوع العملية
+(Color, Color) _hc(String label) {
+  if (label.contains('مرتجع') ||
+      label.contains('الديون') ||
       label.contains('المستحقات') ||
-      label.contains('الأقساط')) {
-    return const Color(0xFFD97706);
+      label.contains('الأقساط') ||
+      label.contains('أعمار')) {
+    return (_kOrange, const Color(0xFFFFF7ED));
   }
-  if (label.contains('المبيعات') || label.contains('القبض')) {
-    return const Color(0xFF10B981);
+  if (label.contains('مبيعات') ||
+      label.contains('سند') ||
+      label.contains('السندات') ||
+      label.contains('الصناديق') ||
+      label.contains('المصاريف')) {
+    return (_kGreen, const Color(0xFFECFDF5));
   }
-  if (label.contains('المشتريات') || label.contains('الصرف')) {
-    return const Color(0xFFEF4444);
-  }
-  if (label.contains('المواد') ||
-      label.contains('المخازن') ||
-      label.contains('جرد') ||
-      label.contains('أسعار')) {
-    return const Color(0xFF4F46E5);
-  }
-  return const Color(0xFF0284C7);
+  return (_kNavy, const Color(0xFFEEF2FF));
 }
 
-/// خيار فرعي داخل بطاقة قسم في القائمة الجانبية
+const List<BoxShadow> _kSoftShadow = [
+  BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 3)),
+];
+
+/// بطاقة أفقية: أيقونة داخل مربع فاتح، عنوان، وسهم صغير
+class _RowCard extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String? subtitle;
+  final VoidCallback onTap;
+  final Color? fg;
+  final Color? bg;
+  const _RowCard({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.subtitle,
+    this.fg,
+    this.bg,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _hc(label);
+    final f = fg ?? c.$1;
+    final b = bg ?? c.$2;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: _kSoftShadow,
+            ),
+            child: Row(children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                    color: b, borderRadius: BorderRadius.circular(12)),
+                child: Icon(icon, color: f, size: 24),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label,
+                        style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF1E293B))),
+                    if (subtitle != null && subtitle!.isNotEmpty)
+                      Text(subtitle!,
+                          style: const TextStyle(
+                              fontSize: 12, color: Color(0xFF64748B))),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_left, color: Colors.grey.shade500, size: 24),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// مربع صغير للوصول السريع
+class _QuickTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _QuickTile(
+      {required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _hc(label);
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          height: 92,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: _kSoftShadow,
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                    color: c.$2, borderRadius: BorderRadius.circular(12)),
+                child: Icon(icon, color: c.$1, size: 23),
+              ),
+              const SizedBox(height: 7),
+              Text(label,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 11.5,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF334155))),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DrawerOpt {
   final String label;
   final VoidCallback fn;
@@ -1334,6 +1459,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _tabIndex = 0;
+  int _nav = 0; // التبويب السفلي: 0 الرئيسية | 1 العمليات | 2 الحسابات | 3 المزيد
+  int _opSeg = 0; // 0 الفواتير والسندات | 1 المواد والمخزون
 
   List<Map<String, dynamic>> _accounts = _defaultAccounts();
   List<Map<String, dynamic>> _transactions = [];
@@ -1738,6 +1865,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _coId = id;
       _currentUser = null;
       _tabIndex = 0;
+      _nav = 0;
     });
     await _saveCompanies();
     await _loadCompanyData();
@@ -7925,8 +8053,74 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  // ───────────────────────── الشاشة الرئيسية (أقسام وأزرار) ─────────────────────────
+  // ───────────────────────── الرئيسية + التبويبات السفلية ─────────────────────────
 
+  Widget _navBody() {
+    switch (_nav) {
+      case 1:
+        return _opsTab();
+      case 2:
+        return _accTab();
+      case 3:
+        return _moreTab();
+      default:
+        return _homeTab();
+    }
+  }
+
+  Widget _bottomNav() {
+    const items = [
+      (Icons.home_outlined, Icons.home, 'الرئيسية'),
+      (Icons.receipt_long_outlined, Icons.receipt_long, 'العمليات'),
+      (Icons.account_balance_wallet_outlined, Icons.account_balance_wallet,
+          'الحسابات'),
+      (Icons.grid_view_outlined, Icons.grid_view_rounded, 'المزيد'),
+    ];
+    return NavigationBarTheme(
+      data: NavigationBarThemeData(
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFE0E7FF),
+        indicatorShape: const StadiumBorder(),
+        elevation: 8,
+        height: 68,
+        iconTheme: WidgetStateProperty.resolveWith((st) => IconThemeData(
+            color: st.contains(WidgetState.selected)
+                ? _kNavy
+                : const Color(0xFF64748B))),
+        labelTextStyle: WidgetStateProperty.resolveWith((st) => TextStyle(
+            fontSize: 12,
+            fontWeight: st.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+            color: st.contains(WidgetState.selected)
+                ? _kNavy
+                : const Color(0xFF64748B))),
+      ),
+      child: NavigationBar(
+        selectedIndex: _nav,
+        onDestinationSelected: (i) => setState(() => _nav = i),
+        destinations: [
+          for (final it in items)
+            NavigationDestination(
+              icon: Icon(it.$1),
+              selectedIcon: Icon(it.$2),
+              label: it.$3,
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _secTitle(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 8),
+        child: Text(t,
+            style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: Color(0xFF475569))),
+      );
+
+  // ───── 1) الرئيسية ─────
   Widget _homeTab() {
     final today = _today();
     var salesToday = 0.0, profitToday = 0.0;
@@ -7947,306 +8141,436 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 _itemStockTotal((it['id'] as num).toInt()) > 0)
             .length;
 
-    Widget stat(String label, String value) => Expanded(
+    Widget mini(String label, String value, Color c) => Expanded(
           child: Column(children: [
             Text(value,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold)),
-            const SizedBox(height: 2),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    color: c, fontSize: 16, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 3),
             Text(label,
-                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                style: const TextStyle(
+                    color: Color(0xFF64748B), fontSize: 12)),
           ]),
         );
 
-    HomeTile t(IconData icon, String label, VoidCallback fn, {Color? c}) =>
-        HomeTile(
-            icon: icon,
-            label: label,
-            onTap: fn,
-            color: c ?? _tileColor(label));
-
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 20),
       children: [
         const SubscriptionBanner(),
-        InkWell(
-          onTap: () => setState(() => _tabIndex = 7),
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1E3A8A),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(children: [
-              stat('رصيد الصندوق', _money(_accBalance(kCash))),
-              stat('مبيعات اليوم', _money(salesToday)),
-              stat('ربح اليوم', _money(profitToday)),
-              if (alerts > 0) stat('تنبيهات', '$alerts'),
-            ]),
+        // ترويسة زرقاء + بطاقة الملخص العائمة
+        Stack(children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 64,
+            child: Container(color: _kNavy),
           ),
-        ),
-        InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: _priceQuery,
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(12, 14, 12, 0),
-            padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 14),
-            decoration: BoxDecoration(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+            child: Material(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.search, color: Color(0xFF8A8F98)),
-                SizedBox(width: 10),
-                Text('الاستعلام عن سعر مادة',
-                    style: TextStyle(fontSize: 15, color: Color(0xFF8A8F98))),
-              ],
+              borderRadius: BorderRadius.circular(16),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => setState(() => _tabIndex = 7),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: const [
+                      BoxShadow(
+                          color: Color(0x26000000),
+                          blurRadius: 16,
+                          offset: Offset(0, 6)),
+                    ],
+                  ),
+                  child: Column(children: [
+                    Row(children: [
+                      Expanded(
+                        flex: 5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text('رصيد الصندوق',
+                                style: TextStyle(
+                                    color: Color(0xFF64748B), fontSize: 13)),
+                            const SizedBox(height: 4),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(_money(_accBalance(kCash)),
+                                  style: const TextStyle(
+                                      fontSize: 28,
+                                      fontWeight: FontWeight.w800,
+                                      color: _kNavy)),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                          width: 1,
+                          height: 46,
+                          color: const Color(0xFFE2E8F0)),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 6,
+                        child: Row(children: [
+                          mini('مبيعات اليوم', _money(salesToday), _kGreen),
+                          mini('ربح اليوم', _money(profitToday), _kGreen),
+                        ]),
+                      ),
+                    ]),
+                    if (alerts > 0) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF7ED),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(children: [
+                          const Icon(Icons.warning_amber_rounded,
+                              size: 18, color: _kOrange),
+                          const SizedBox(width: 6),
+                          Text('$alerts تنبيه (نواقص / صلاحية) — اضغط للعرض',
+                              style: const TextStyle(
+                                  fontSize: 12.5, color: _kOrange)),
+                        ]),
+                      ),
+                    ],
+                  ]),
+                ),
+              ),
             ),
           ),
-        ),
-        InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () => _openInvoice(type: 'SALE'),
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            padding: const EdgeInsets.symmetric(vertical: 17, horizontal: 16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF059669),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: const Row(
-              children: [
-                Icon(Icons.note_add_outlined, color: Colors.white, size: 26),
-                SizedBox(width: 12),
-                Text('فاتورة مبيعات جديدة',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600)),
-              ],
-            ),
-          ),
-        ),
+        ]),
+        // زر المبيعات الرئيسي
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+          child: Material(
+            color: _kGreen,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _openInvoice(type: 'SALE'),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.note_add_outlined, color: Colors.white, size: 26),
+                    SizedBox(width: 10),
+                    Text('فاتورة مبيعات جديدة',
+                        style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        _secTitle('الوصول السريع'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(children: [
             Expanded(
-                child: HomeTile(
+                child: _QuickTile(
                     icon: Icons.shopping_cart_outlined,
                     label: 'فاتورة مشتريات',
                     onTap: () => _openInvoice(type: 'PURCHASE'))),
             const SizedBox(width: 8),
             Expanded(
-                child: HomeTile(
+                child: _QuickTile(
                     icon: Icons.receipt_long_outlined,
                     label: 'سند جديد',
-                    color: const Color(0xFF10B981),
                     onTap: _openVoucherDialog)),
             const SizedBox(width: 8),
             Expanded(
-                child: HomeTile(
-                    icon: Icons.redo,
+                child: _QuickTile(
+                    icon: Icons.assignment_return_outlined,
                     label: 'مرتجع مبيعات',
-                    color: const Color(0xFFF59E0B),
                     onTap: () => _openInvoice(type: 'SALE_RETURN'))),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-          child: Row(children: [
-            Expanded(
-                child: HomeTile(
-                    icon: Icons.redo,
-                    label: 'مرتجع مشتريات',
-                    color: const Color(0xFFF59E0B),
-                    onTap: () => _openInvoice(type: 'PURCHASE_RETURN'))),
             const SizedBox(width: 8),
             Expanded(
-                child: HomeTile(
+                child: _QuickTile(
                     icon: Icons.point_of_sale,
                     label: 'إغلاق اليوم',
                     onTap: () => _onMenu('dayclose'))),
-            const SizedBox(width: 8),
-            const Expanded(child: SizedBox()),
           ]),
         ),
-        BlueSection(title: 'استعراض الفواتير', tiles: [
-          t(Icons.file_copy_outlined, 'استعراض المبيعات',
-              () => _showInvoices('SALE')),
-          t(Icons.file_copy_outlined, 'استعراض المشتريات',
-              () => _showInvoices('PURCHASE')),
-          t(Icons.file_copy_outlined, 'مرتجعات المبيعات',
-              () => _showInvoices('SALE_RETURN')),
-          t(Icons.file_copy_outlined, 'مرتجعات المشتريات',
-              () => _showInvoices('PURCHASE_RETURN')),
-          t(Icons.receipt_long_outlined, 'استعراض السندات',
-              () => setState(() => _tabIndex = 2)),
-        ]),
-        BlueSection(title: 'المواد وتصنيفاتها', tiles: [
-          t(Icons.sell_outlined, 'بطاقات المواد',
-              () => setState(() => _tabIndex = 3)),
-          t(Icons.inventory_2_outlined, 'تصنيفات المواد',
-              () => _onMenu('groups')),
-          t(Icons.speed, 'جرد المستودع', () => _pickWarehouseThen(_openCount)),
-          t(Icons.warehouse_outlined, 'المخازن والتحويل',
-              () => setState(() => _tabIndex = 5)),
-          t(Icons.edit_note, 'تعديل أسعار البيع', () => _editPrices(true)),
-          t(Icons.edit_note, 'تعديل أسعار الشراء', () => _editPrices(false)),
-        ]),
-        BlueSection(title: 'الاستعلام عن', tiles: [
-          t(Icons.sentiment_satisfied_outlined, 'حركة حساب',
-              _pickAccountStatement),
-          t(Icons.inventory_2_outlined, 'حركة مادة', _openItemMovement),
-          t(Icons.menu_book_outlined, 'حركة الحسابات اليومية العامة',
-              () => _onMenu('journal')),
-          t(Icons.inventory_outlined, 'إجمالي حركة المواد', _openItemsTotals),
-        ]),
-        BlueSection(title: 'الحسابات', tiles: [
-          t(Icons.people_alt_outlined, 'الزبائن', () => _openAccounts('customer')),
-          t(Icons.local_shipping_outlined, 'الموردون',
-              () => _openAccounts('supplier')),
-          t(Icons.account_balance_outlined, 'الصناديق والبنوك',
-              () => _openAccounts('cash')),
-          t(Icons.swap_vert, 'المصاريف والإيرادات', () => _openAccounts('pl')),
-          t(Icons.account_tree_outlined, 'شجرة الحسابات', _openAccountsTree),
-          t(Icons.list_alt, 'قائمة كل الحسابات', _openAccountsTable),
-        ]),
-        BlueSection(title: 'الديون والمستحقات', tiles: [
-          HomeTile(
-              icon: Icons.south_east,
-              label: 'الديون (لنا)',
-              color: const Color(0xFFD97706),
-              onTap: () => _openDebts(tab: 0)),
-          HomeTile(
-              icon: Icons.north_west,
-              label: 'المستحقات (علينا)',
-              color: const Color(0xFFD97706),
-              onTap: () => _openDebts(tab: 1)),
-          t(Icons.hourglass_bottom, 'أعمار الديون', () => _onMenu('aging')),
-          t(Icons.event_repeat,
-              _overdueCount() > 0 ? 'الأقساط (${_overdueCount()} متأخر)' : 'الأقساط',
-              _openInstallments),
-        ]),
       ],
     );
   }
 
-  Widget _drawer() {
-    // عنصر عادي (بدون قسم منسدل)
-    Widget plain(IconData icon, String label, VoidCallback fn) => ListTile(
-          leading: Icon(icon, color: kBlue),
-          title: Text(label),
-          onTap: () {
-            Navigator.pop(context);
-            fn();
-          },
+  // ───── 2) العمليات والفواتير ─────
+  Widget _opsTab() {
+    Widget seg(int i, String label) => Expanded(
+          child: GestureDetector(
+            onTap: () => setState(() => _opSeg = i),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: _opSeg == i ? _kNavy : Colors.transparent,
+                borderRadius: BorderRadius.circular(30),
+              ),
+              alignment: Alignment.center,
+              child: Text(label,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: _opSeg == i ? Colors.white : _kNavy)),
+            ),
+          ),
         );
 
-    // بطاقة قسم منسدل
-    Widget section(
-        IconData icon, String title, Color color, List<_DrawerOpt> opts) {
-      return Card(
-        elevation: 0,
-        color: Colors.white,
-        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(14),
-          side: const BorderSide(color: Color(0xFFE2E8F0)),
+    final cards = _opSeg == 0
+        ? <Widget>[
+            _RowCard(
+                icon: Icons.file_copy_outlined,
+                label: 'استعراض المبيعات',
+                onTap: () => _showInvoices('SALE')),
+            _RowCard(
+                icon: Icons.file_copy_outlined,
+                label: 'استعراض المشتريات',
+                onTap: () => _showInvoices('PURCHASE')),
+            _RowCard(
+                icon: Icons.assignment_return_outlined,
+                label: 'مرتجعات المبيعات',
+                onTap: () => _showInvoices('SALE_RETURN')),
+            _RowCard(
+                icon: Icons.assignment_return_outlined,
+                label: 'مرتجعات المشتريات',
+                onTap: () => _showInvoices('PURCHASE_RETURN')),
+            _RowCard(
+                icon: Icons.add_task_outlined,
+                label: 'فاتورة مرتجع مشتريات جديدة',
+                onTap: () => _openInvoice(type: 'PURCHASE_RETURN')),
+            _RowCard(
+                icon: Icons.receipt_long_outlined,
+                label: 'استعراض السندات',
+                onTap: () => setState(() => _tabIndex = 2)),
+          ]
+        : <Widget>[
+            _RowCard(
+                icon: Icons.sell_outlined,
+                label: 'بطاقات المواد',
+                onTap: () => setState(() => _tabIndex = 3)),
+            _RowCard(
+                icon: Icons.category_outlined,
+                label: 'تصنيفات المواد',
+                onTap: () => _onMenu('groups')),
+            _RowCard(
+                icon: Icons.fact_check_outlined,
+                label: 'جرد المستودع',
+                onTap: () => _pickWarehouseThen(_openCount)),
+            _RowCard(
+                icon: Icons.warehouse_outlined,
+                label: 'المخازن والتحويل',
+                onTap: () => setState(() => _tabIndex = 5)),
+            _RowCard(
+                icon: Icons.edit_note,
+                label: 'تعديل أسعار البيع',
+                onTap: () => _editPrices(true)),
+            _RowCard(
+                icon: Icons.edit_note,
+                label: 'تعديل أسعار الشراء',
+                onTap: () => _editPrices(false)),
+          ];
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 20),
+      children: [
+        Container(
+          margin: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE0E7FF),
+            borderRadius: BorderRadius.circular(30),
+          ),
+          child: Row(children: [
+            seg(0, 'الفواتير والسندات'),
+            seg(1, 'المواد والمخزون'),
+          ]),
         ),
-        child: Theme(
-          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-          child: ExpansionTile(
-            tilePadding: const EdgeInsets.symmetric(horizontal: 14),
-            childrenPadding: EdgeInsets.zero,
-            leading: Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            title: Text(title,
-                style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14.5,
-                    color: Color(0xFF1E293B))),
+        ...cards,
+      ],
+    );
+  }
+
+  // ───── 3) الحسابات والديون ─────
+  Widget _accTab() {
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 20),
+      children: [
+        _secTitle('الحسابات'),
+        _RowCard(
+            icon: Icons.people_alt_outlined,
+            label: 'الزبائن',
+            onTap: () => _openAccounts('customer')),
+        _RowCard(
+            icon: Icons.local_shipping_outlined,
+            label: 'الموردون',
+            onTap: () => _openAccounts('supplier')),
+        _RowCard(
+            icon: Icons.account_balance_outlined,
+            label: 'الصناديق والبنوك',
+            onTap: () => _openAccounts('cash')),
+        _RowCard(
+            icon: Icons.swap_vert,
+            label: 'المصاريف والإيرادات',
+            onTap: () => _openAccounts('pl')),
+        _RowCard(
+            icon: Icons.account_tree_outlined,
+            label: 'شجرة الحسابات',
+            onTap: _openAccountsTree),
+        _RowCard(
+            icon: Icons.list_alt,
+            label: 'قائمة كل الحسابات',
+            onTap: _openAccountsTable),
+        _secTitle('الديون والاستعلامات'),
+        _RowCard(
+            icon: Icons.south_east,
+            label: 'الديون (لنا)',
+            onTap: () => _openDebts(tab: 0)),
+        _RowCard(
+            icon: Icons.north_west,
+            label: 'المستحقات (علينا)',
+            onTap: () => _openDebts(tab: 1)),
+        _RowCard(
+            icon: Icons.event_repeat,
+            label: _overdueCount() > 0
+                ? 'الأقساط (${_overdueCount()} متأخر)'
+                : 'الأقساط',
+            onTap: _openInstallments),
+        _RowCard(
+            icon: Icons.hourglass_bottom,
+            label: 'أعمار الديون',
+            onTap: () => _onMenu('aging')),
+        _RowCard(
+            icon: Icons.manage_search,
+            label: 'حركة حساب',
+            onTap: _pickAccountStatement),
+        _RowCard(
+            icon: Icons.inventory_2_outlined,
+            label: 'حركة مادة',
+            onTap: _openItemMovement),
+        _RowCard(
+            icon: Icons.menu_book_outlined,
+            label: 'حركة الحسابات اليومية العامة',
+            onTap: () => _onMenu('journal')),
+        _RowCard(
+            icon: Icons.inventory_outlined,
+            label: 'إجمالي حركة المواد',
+            onTap: _openItemsTotals),
+      ],
+    );
+  }
+
+  // ───── 4) المزيد ─────
+  void _showOpts(String title, List<_DrawerOpt> opts) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFFF4F6F9),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: ConstrainedBox(
+          constraints:
+              BoxConstraints(maxHeight: MediaQuery.of(ctx).size.height * 0.8),
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.only(bottom: 12),
             children: [
-              for (final o in opts) ...[
-                const Divider(height: 1, thickness: 1, color: Color(0xFFE2E8F0)),
-                ListTile(
-                  dense: true,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 18),
-                  title: Text(o.label,
-                      style: TextStyle(fontSize: 15, color: o.color)),
-                  trailing: Icon(Icons.arrow_forward_ios,
-                      size: 14, color: Colors.grey.shade600),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+                child: Text(title,
+                    style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: _kNavy)),
+              ),
+              for (final o in opts)
+                _RowCard(
+                  icon: Icons.chevron_left,
+                  label: o.label,
+                  fg: o.color ?? _kNavy,
+                  bg: const Color(0xFFEEF2FF),
                   onTap: () {
-                    Navigator.pop(context);
+                    Navigator.pop(ctx);
                     o.fn();
                   },
                 ),
-              ],
             ],
           ),
         ),
-      );
-    }
+      ),
+    );
+  }
 
-    return Drawer(
-      backgroundColor: const Color(0xFFF8FAFC),
-      child: Column(
-        children: [
-          Container(
-            height: 140,
-            width: double.infinity,
-            color: const Color(0xFF1E3A8A),
-            padding: const EdgeInsets.fromLTRB(18, 0, 18, 16),
-            child: SafeArea(
-              bottom: false,
+  Widget _moreTab() {
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 20),
+      children: [
+        Container(
+          color: _kNavy,
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+          child: Row(children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  shape: BoxShape.circle),
+              child: const Icon(Icons.person_outline,
+                  color: Colors.white, size: 28),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  Text(_shopName,
+                  Text('${_currentUser?['username'] ?? ''}',
                       style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 20,
+                          fontSize: 18,
                           fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 4),
-                  Text(
-                      '${_currentUser?['username'] ?? ''} • ${_currentUser?['role'] ?? ''}',
+                  const SizedBox(height: 2),
+                  Text(_shopName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white70)),
                 ],
               ),
             ),
-          ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.only(top: 6, bottom: 12),
-              children: [
-                plain(Icons.home_outlined, 'الرئيسية',
-                    () => setState(() => _tabIndex = 0)),
-                plain(Icons.business_outlined, 'الشركات والحسابات',
-                    () => _chooseCompany()),
-                if (_cloudOwner)
-                  plain(Icons.dashboard_customize_outlined, 'لوحة المالك (ويب)',
-                      () async {
-                    final ok = await launchUrl(Uri.parse(_dashUrl),
-                        mode: LaunchMode.externalApplication);
-                    if (!ok) _showMsg('تعذر فتح الرابط');
-                  }),
-                plain(Icons.settings_outlined, 'الإعدادات',
-                    () => _onMenu('settings')),
-                const SizedBox(height: 4),
-                section(Icons.bar_chart, 'التقارير المالية', const Color(0xFF0284C7), [
+          ]),
+        ),
+        const SizedBox(height: 14),
+        _RowCard(
+            icon: Icons.business_outlined,
+            label: 'الشركات والحسابات',
+            onTap: _chooseCompany),
+        if (_cloudOwner)
+          _RowCard(
+              icon: Icons.dashboard_customize_outlined,
+              label: 'لوحة المالك (ويب)',
+              onTap: () async {
+                final ok = await launchUrl(Uri.parse(_dashUrl),
+                    mode: LaunchMode.externalApplication);
+                if (!ok) _showMsg('تعذر فتح الرابط');
+              }),
+        _RowCard(
+            icon: Icons.bar_chart,
+            label: 'التقارير المالية',
+            onTap: () => _showOpts('التقارير المالية', [
                   _DrawerOpt('الأرباح والخسائر', () => _onMenu('income')),
                   _DrawerOpt('ملخص الحركة', () => _onMenu('movement')),
                   _DrawerOpt('ميزان المراجعة', () => _onMenu('trial')),
@@ -8257,54 +8581,41 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   _DrawerOpt('تقارير مفصلة', () => _onMenu('reports')),
                   _DrawerOpt('لوحة اليوم والتنبيهات',
                       () => setState(() => _tabIndex = 7)),
-                ]),
-                section(Icons.cloud_sync_outlined, 'النسخ والمزامنة',
-                    const Color(0xFF10B981), [
+                ])),
+        _RowCard(
+            icon: Icons.cloud_sync_outlined,
+            label: 'النسخ والمزامنة',
+            onTap: () => _showOpts('النسخ والمزامنة', [
                   _DrawerOpt('نسخة احتياطية', () => _onMenu('backup')),
                   _DrawerOpt('استعادة نسخة', () => _onMenu('restore')),
                   _DrawerOpt('تصدير Excel', () => _onMenu('excel')),
                   _DrawerOpt('المزامنة بين الأجهزة', () => _onMenu('sync')),
-                ]),
-                section(Icons.admin_panel_settings_outlined, 'الإدارة',
-                    const Color(0xFFD97706), [
+                ])),
+        _RowCard(
+            icon: Icons.admin_panel_settings_outlined,
+            label: 'الإدارة والاشتراك',
+            subtitle: _acctSubText.isEmpty ? null : 'الاشتراك: $_acctSubText',
+            onTap: () => _showOpts('الإدارة والاشتراك', [
                   _DrawerOpt('المستخدمون والصلاحيات', () => _onMenu('users')),
+                  _DrawerOpt('حساب السحابة والاشتراك', () => _onMenu('sync')),
                   _DrawerOpt('إقفال الفترات', () => _onMenu('period')),
                   _DrawerOpt('إعادة بناء القيود', () => _onMenu('rebuild'),
                       color: Colors.orange.shade800),
                   _DrawerOpt('تصفير البيانات', () => _onMenu('reset'),
                       color: Colors.red.shade700),
-                ]),
-              ],
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Card(
-              elevation: 0,
-              color: const Color(0xFFDC2626).withValues(alpha: 0.08),
-              margin: const EdgeInsets.fromLTRB(12, 6, 12, 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(
-                    color: const Color(0xFFDC2626).withValues(alpha: 0.35)),
-              ),
-              child: ListTile(
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
-                leading: const Icon(Icons.logout, color: Color(0xFFDC2626)),
-                title: const Text('تسجيل الخروج',
-                    style: TextStyle(
-                        color: Color(0xFFDC2626),
-                        fontWeight: FontWeight.w600)),
-                onTap: () {
-                  Navigator.pop(context);
-                  _onMenu('logout');
-                },
-              ),
-            ),
-          ),
-        ],
-      ),
+                ])),
+        _RowCard(
+            icon: Icons.settings_outlined,
+            label: 'الإعدادات',
+            onTap: () => _onMenu('settings')),
+        const SizedBox(height: 8),
+        _RowCard(
+            icon: Icons.logout,
+            label: 'تسجيل الخروج',
+            fg: const Color(0xFFDC2626),
+            bg: const Color(0xFFFEF2F2),
+            onTap: () => _onMenu('logout')),
+      ],
     );
   }
 
@@ -8350,38 +8661,53 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       : 'قائمة الحسابات',
       'لوحة اليوم والتنبيهات',
     ];
-    final isHome = _tabIndex == 0;
+    final isHome = _tabIndex == 0 && _nav == 0;
+    final atRoot = _tabIndex == 0;
+    const navTitles = ['حِسبة', 'العمليات والفواتير', 'الحسابات والديون', 'المزيد'];
 
     return PopScope(
       canPop: isHome,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
-        setState(() => _tabIndex = 0);
+        setState(() {
+          if (_tabIndex != 0) {
+            _tabIndex = 0;
+          } else {
+            _nav = 0;
+          }
+        });
       },
       child: Scaffold(
         key: _scaffoldKey,
-        drawer: isHome ? _drawer() : null,
         appBar: AppBar(
-          title: Text(titles[_tabIndex]),
+          title: Text(atRoot ? navTitles[_nav] : titles[_tabIndex]),
           centerTitle: true,
-          leading: isHome
-              ? IconButton(
-                  icon: const Icon(Icons.menu),
-                  onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-                )
+          automaticallyImplyLeading: false,
+          leading: atRoot
+              ? null
               : IconButton(
                   icon: const Icon(Icons.arrow_back),
                   onPressed: () => setState(() => _tabIndex = 0),
                 ),
+          actions: [
+            if (atRoot && _nav == 0)
+              IconButton(
+                tooltip: 'الاستعلام عن سعر مادة',
+                icon: const Icon(Icons.search),
+                onPressed: _priceQuery,
+              ),
+          ],
         ),
-        body: tabs[_tabIndex],
+        body: atRoot ? _navBody() : tabs[_tabIndex],
         floatingActionButton: fabActions[_tabIndex] == null
             ? null
             : FloatingActionButton(
                 onPressed: fabActions[_tabIndex],
                 child: const Icon(Icons.add),
               ),
-        bottomNavigationBar: _tabIndex == 1 ? _invoiceTotalsBar() : null,
+        bottomNavigationBar: atRoot
+            ? _bottomNav()
+            : (_tabIndex == 1 ? _invoiceTotalsBar() : null),
       ),
     );
   }
