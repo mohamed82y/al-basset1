@@ -1459,8 +1459,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _tabIndex = 0;
-  int _nav = 0; // التبويب السفلي: 0 الرئيسية | 1 العمليات | 2 الحسابات | 3 المزيد
-  int _opSeg = 0; // 0 الفواتير والسندات | 1 المواد والمخزون
+  int _nav = 0; // التبويب السفلي: 0 الرئيسية | 1 الحسابات | 2 المزيد
 
   List<Map<String, dynamic>> _accounts = _defaultAccounts();
   List<Map<String, dynamic>> _transactions = [];
@@ -8058,10 +8057,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _navBody() {
     switch (_nav) {
       case 1:
-        return _opsTab();
-      case 2:
         return _accTab();
-      case 3:
+      case 2:
         return _moreTab();
       default:
         return _homeTab();
@@ -8071,7 +8068,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _bottomNav() {
     const items = [
       (Icons.home_outlined, Icons.home, 'الرئيسية'),
-      (Icons.receipt_long_outlined, Icons.receipt_long, 'العمليات'),
       (Icons.account_balance_wallet_outlined, Icons.account_balance_wallet,
           'الحسابات'),
       (Icons.grid_view_outlined, Icons.grid_view_rounded, 'المزيد'),
@@ -8305,107 +8301,73 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     onTap: () => _onMenu('dayclose'))),
           ]),
         ),
+        _secTitle('الفواتير والسندات'),
+        _RowCard(
+            icon: Icons.shopping_cart_outlined,
+            label: 'فاتورة مشتريات',
+            onTap: () => _openInvoice(type: 'PURCHASE')),
+        _RowCard(
+            icon: Icons.assignment_return_outlined,
+            label: 'مرتجع مبيعات',
+            onTap: () => _openInvoice(type: 'SALE_RETURN')),
+        _RowCard(
+            icon: Icons.assignment_return_outlined,
+            label: 'مرتجع مشتريات',
+            onTap: () => _openInvoice(type: 'PURCHASE_RETURN')),
+        _RowCard(
+            icon: Icons.receipt_long_outlined,
+            label: 'سند جديد',
+            onTap: _openVoucherDialog),
+        _RowCard(
+            icon: Icons.file_copy_outlined,
+            label: 'استعراض المبيعات',
+            onTap: () => _showInvoices('SALE')),
+        _RowCard(
+            icon: Icons.file_copy_outlined,
+            label: 'استعراض المشتريات',
+            onTap: () => _showInvoices('PURCHASE')),
+        _RowCard(
+            icon: Icons.assignment_return_outlined,
+            label: 'مرتجعات المبيعات',
+            onTap: () => _showInvoices('SALE_RETURN')),
+        _RowCard(
+            icon: Icons.assignment_return_outlined,
+            label: 'مرتجعات المشتريات',
+            onTap: () => _showInvoices('PURCHASE_RETURN')),
+        _RowCard(
+            icon: Icons.receipt_long_outlined,
+            label: 'استعراض السندات',
+            onTap: () => setState(() => _tabIndex = 2)),
+        _secTitle('المواد والمخزون'),
+        _RowCard(
+            icon: Icons.sell_outlined,
+            label: 'بطاقات المواد',
+            onTap: () => setState(() => _tabIndex = 3)),
+        _RowCard(
+            icon: Icons.category_outlined,
+            label: 'تصنيفات المواد',
+            onTap: () => _onMenu('groups')),
+        _RowCard(
+            icon: Icons.fact_check_outlined,
+            label: 'جرد المستودع',
+            onTap: () => _pickWarehouseThen(_openCount)),
+        _RowCard(
+            icon: Icons.warehouse_outlined,
+            label: 'المخازن والتحويل',
+            onTap: () => setState(() => _tabIndex = 5)),
+        _RowCard(
+            icon: Icons.edit_note,
+            label: 'تعديل أسعار البيع',
+            onTap: () => _editPrices(true)),
+        _RowCard(
+            icon: Icons.edit_note,
+            label: 'تعديل أسعار الشراء',
+            onTap: () => _editPrices(false)),
       ],
     );
   }
 
-  // ───── 2) العمليات والفواتير ─────
-  Widget _opsTab() {
-    Widget seg(int i, String label) => Expanded(
-          child: GestureDetector(
-            onTap: () => setState(() => _opSeg = i),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              decoration: BoxDecoration(
-                color: _opSeg == i ? _kNavy : Colors.transparent,
-                borderRadius: BorderRadius.circular(30),
-              ),
-              alignment: Alignment.center,
-              child: Text(label,
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: _opSeg == i ? Colors.white : _kNavy)),
-            ),
-          ),
-        );
-
-    final cards = _opSeg == 0
-        ? <Widget>[
-            _RowCard(
-                icon: Icons.file_copy_outlined,
-                label: 'استعراض المبيعات',
-                onTap: () => _showInvoices('SALE')),
-            _RowCard(
-                icon: Icons.file_copy_outlined,
-                label: 'استعراض المشتريات',
-                onTap: () => _showInvoices('PURCHASE')),
-            _RowCard(
-                icon: Icons.assignment_return_outlined,
-                label: 'مرتجعات المبيعات',
-                onTap: () => _showInvoices('SALE_RETURN')),
-            _RowCard(
-                icon: Icons.assignment_return_outlined,
-                label: 'مرتجعات المشتريات',
-                onTap: () => _showInvoices('PURCHASE_RETURN')),
-            _RowCard(
-                icon: Icons.add_task_outlined,
-                label: 'فاتورة مرتجع مشتريات جديدة',
-                onTap: () => _openInvoice(type: 'PURCHASE_RETURN')),
-            _RowCard(
-                icon: Icons.receipt_long_outlined,
-                label: 'استعراض السندات',
-                onTap: () => setState(() => _tabIndex = 2)),
-          ]
-        : <Widget>[
-            _RowCard(
-                icon: Icons.sell_outlined,
-                label: 'بطاقات المواد',
-                onTap: () => setState(() => _tabIndex = 3)),
-            _RowCard(
-                icon: Icons.category_outlined,
-                label: 'تصنيفات المواد',
-                onTap: () => _onMenu('groups')),
-            _RowCard(
-                icon: Icons.fact_check_outlined,
-                label: 'جرد المستودع',
-                onTap: () => _pickWarehouseThen(_openCount)),
-            _RowCard(
-                icon: Icons.warehouse_outlined,
-                label: 'المخازن والتحويل',
-                onTap: () => setState(() => _tabIndex = 5)),
-            _RowCard(
-                icon: Icons.edit_note,
-                label: 'تعديل أسعار البيع',
-                onTap: () => _editPrices(true)),
-            _RowCard(
-                icon: Icons.edit_note,
-                label: 'تعديل أسعار الشراء',
-                onTap: () => _editPrices(false)),
-          ];
-
-    return ListView(
-      padding: const EdgeInsets.only(bottom: 20),
-      children: [
-        Container(
-          margin: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: const Color(0xFFE0E7FF),
-            borderRadius: BorderRadius.circular(30),
-          ),
-          child: Row(children: [
-            seg(0, 'الفواتير والسندات'),
-            seg(1, 'المواد والمخزون'),
-          ]),
-        ),
-        ...cards,
-      ],
-    );
-  }
-
-  // ───── 3) الحسابات والديون ─────
+  // ───── 2) الحسابات والديون ─────
   Widget _accTab() {
     return ListView(
       padding: const EdgeInsets.only(bottom: 20),
@@ -8474,7 +8436,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  // ───── 4) المزيد ─────
+  // ───── 3) المزيد ─────
   void _showOpts(String title, List<_DrawerOpt> opts) {
     showModalBottomSheet(
       context: context,
@@ -8663,7 +8625,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ];
     final isHome = _tabIndex == 0 && _nav == 0;
     final atRoot = _tabIndex == 0;
-    const navTitles = ['حِسبة', 'العمليات والفواتير', 'الحسابات والديون', 'المزيد'];
+    const navTitles = ['حِسبة', 'الحسابات والديون', 'المزيد'];
 
     return PopScope(
       canPop: isHome,
