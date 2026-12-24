@@ -1428,7 +1428,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _cloudOwner = false; // هل الحساب الحالي هو المالك
   String _acctSubText = ''; // حالة اشتراك الحساب
   static const String _dashUrl =
-      'https://mohamed82y.github.io/al-basset1/tools/owner_dashboard.html';
+      'https://mohamed82y.github.io/hisba/tools/owner_dashboard.html';
   Timer? _syncTimer;
   Timer? _syncDebounce;
 
