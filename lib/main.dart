@@ -8293,31 +8293,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     icon: Icons.assignment_return_outlined,
                     label: 'مرتجع مبيعات',
                     onTap: () => _openInvoice(type: 'SALE_RETURN'))),
-            const SizedBox(width: 8),
-            Expanded(
-                child: _QuickTile(
-                    icon: Icons.point_of_sale,
-                    label: 'إغلاق اليوم',
-                    onTap: () => _onMenu('dayclose'))),
           ]),
         ),
         _secTitle('الفواتير والسندات'),
         _RowCard(
-            icon: Icons.shopping_cart_outlined,
-            label: 'فاتورة مشتريات',
-            onTap: () => _openInvoice(type: 'PURCHASE')),
-        _RowCard(
-            icon: Icons.assignment_return_outlined,
-            label: 'مرتجع مبيعات',
-            onTap: () => _openInvoice(type: 'SALE_RETURN')),
-        _RowCard(
             icon: Icons.assignment_return_outlined,
             label: 'مرتجع مشتريات',
             onTap: () => _openInvoice(type: 'PURCHASE_RETURN')),
-        _RowCard(
-            icon: Icons.receipt_long_outlined,
-            label: 'سند جديد',
-            onTap: _openVoucherDialog),
         _RowCard(
             icon: Icons.file_copy_outlined,
             label: 'استعراض المبيعات',
@@ -8541,6 +8523,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   _DrawerOpt('تقرير الربحية', () => _onMenu('profitability')),
                   _DrawerOpt('تقرير المجموعات', () => _onMenu('groupsreport')),
                   _DrawerOpt('تقارير مفصلة', () => _onMenu('reports')),
+                  _DrawerOpt('إغلاق اليوم', () => _onMenu('dayclose')),
                   _DrawerOpt('لوحة اليوم والتنبيهات',
                       () => setState(() => _tabIndex = 7)),
                 ])),
