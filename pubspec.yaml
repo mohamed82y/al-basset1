@@ -1,5 +1,5 @@
-name: aseel_app
-description: Mohamed accounting app
+name: hisba
+description: برنامج حِسبة - للمحاسبة والمبيعات
 publish_to: 'none'
 version: 1.0.0+1
 
