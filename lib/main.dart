@@ -216,15 +216,15 @@ class PeriodBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 12, 8, 4),
       child: Column(children: [
         Row(children: [
-          cell('all', 'الكل'),
-          cell('today', 'اليوم'),
-          cell('month', 'هذا الشهر'),
-          cell('custom', 'مخصص'),
+          cell('all', tr('الكل', 'All')),
+          cell('today', tr('اليوم', 'Today')),
+          cell('month', tr('هذا الشهر', 'This month')),
+          cell('custom', tr('مخصص', 'Custom')),
         ]),
         if (kind == 'custom')
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text('من $from إلى $to',
+            child: Text(tr('من $from إلى $to', 'From $from to $to'),
                 style: const TextStyle(fontSize: 12, color: Colors.grey)),
           ),
       ]),
@@ -283,12 +283,12 @@ class FormShell extends StatelessWidget {
   final String saveLabel;
   final List<Widget>? actions;
 
-  const FormShell({
+  FormShell({
     super.key,
     required this.title,
     required this.children,
     required this.onSave,
-    this.saveLabel = 'حفظ وإنهاء',
+    this.saveLabel = tr('حفظ وإنهاء', 'Save and finish'),
     this.actions,
   });
 
@@ -464,15 +464,15 @@ Future<Map<String, dynamic>?> pickFromList(
                 controller: q,
                 autofocus: true,
                 onChanged: (_) => setD(() {}),
-                decoration: const InputDecoration(
-                  hintText: 'ابحث...',
+                decoration: InputDecoration(
+                  hintText: tr('ابحث...', 'Search...'),
                   prefixIcon: Icon(Icons.search),
                 ),
               ),
               const SizedBox(height: 8),
               Expanded(
                 child: res.isEmpty
-                    ? const Center(child: Text('لا توجد نتائج'))
+                    ? Center(child: Text(tr('لا توجد نتائج', 'No results')))
                     : ListView.builder(
                         itemCount: res.length,
                         itemBuilder: (c, i) => ListTile(
@@ -490,7 +490,7 @@ Future<Map<String, dynamic>?> pickFromList(
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('إلغاء')),
+                child: Text(tr('إلغاء', 'Cancel'))),
           ],
         );
       },
@@ -551,7 +551,7 @@ class _PriceCheckPageState extends State<PriceCheckPage> {
     if (c.isEmpty) return;
     final i = widget.items.indexWhere((x) => (x['barcode'] ?? '').toString() == c);
     if (i == -1) {
-      _show(null, msg: 'لا توجد مادة بهذا الباركود');
+      _show(null, msg: tr('لا توجد مادة بهذا الباركود', 'No item with this barcode'));
     } else {
       _name.clear();
       _show(widget.items[i]);
@@ -561,7 +561,7 @@ class _PriceCheckPageState extends State<PriceCheckPage> {
   void _byName() {
     final m = _matches(_name.text);
     if (m.isEmpty) {
-      if (_name.text.trim().isNotEmpty) _show(null, msg: 'لا توجد مادة مطابقة');
+      if (_name.text.trim().isNotEmpty) _show(null, msg: tr('لا توجد مادة مطابقة', 'No matching item'));
     } else if (m.length == 1) {
       _show(m.first);
     } else {
@@ -572,7 +572,7 @@ class _PriceCheckPageState extends State<PriceCheckPage> {
   Future<void> _pickFromMatches(List<Map<String, dynamic>> list) async {
     final it = await pickFromList(
       context,
-      title: 'اختيار المادة',
+      title: tr('اختيار المادة', 'Select item'),
       list: list,
       titleOf: (i) => i['name'].toString(),
       subtitleOf: (i) => (i['barcode'] ?? '').toString(),
@@ -587,8 +587,8 @@ class _PriceCheckPageState extends State<PriceCheckPage> {
     final c = await Navigator.push<String>(
       context,
       MaterialPageRoute(
-        builder: (_) => const BarcodeScannerPage(
-            title: 'مسح باركود المادة', single: true),
+        builder: (_) => BarcodeScannerPage(
+            title: tr('مسح باركود المادة', 'Scan item barcode'), single: true),
       ),
     );
     if (c != null) {
@@ -663,7 +663,7 @@ class _PriceCheckPageState extends State<PriceCheckPage> {
                 border: Border.all(color: const Color(0xFFE3E6EC)),
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('الباركود',
+                Text(tr('الباركود', 'Barcode'),
                     style: TextStyle(color: Color(0xFF5F6368), fontSize: 14)),
                 const SizedBox(height: 6),
                 TextField(
@@ -671,7 +671,7 @@ class _PriceCheckPageState extends State<PriceCheckPage> {
                   focusNode: _barFocus,
                   textInputAction: TextInputAction.search,
                   onSubmitted: _byBarcode,
-                  decoration: _dec('الباركود',
+                  decoration: _dec(tr('الباركود', 'Barcode'),
                       prefix: const Icon(Icons.sell_outlined,
                           color: Color(0xFF8A8F98)),
                       suffix: IconButton(
@@ -679,7 +679,7 @@ class _PriceCheckPageState extends State<PriceCheckPage> {
                           onPressed: _scan)),
                 ),
                 const SizedBox(height: 14),
-                const Text('أدخل اسم المادة',
+                Text(tr('أدخل اسم المادة', 'Enter the item name'),
                     style: TextStyle(color: Color(0xFF5F6368), fontSize: 14)),
                 const SizedBox(height: 6),
                 TextField(
@@ -690,7 +690,7 @@ class _PriceCheckPageState extends State<PriceCheckPage> {
                     _msg = '';
                   }),
                   onSubmitted: (_) => _byName(),
-                  decoration: _dec('أدخل اسم المادة',
+                  decoration: _dec(tr('أدخل اسم المادة', 'Enter the item name'),
                       prefix: const Icon(Icons.search, color: Color(0xFF8A8F98)),
                       suffix: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -775,11 +775,11 @@ class _PriceCheckPageState extends State<PriceCheckPage> {
                 child: Row(children: [
                   if (_n(it['wholesale']) > 0)
                     Expanded(
-                        child: _info('سعر الجملة', _fmt(_n(it['wholesale'])))),
+                        child: _info(tr('سعر الجملة', 'Wholesale price'), _fmt(_n(it['wholesale'])))),
                   if (_n(it['wholesale']) > 0) const SizedBox(width: 8),
                   Expanded(
                       child: _info(
-                          'المتوفر',
+                          tr('المتوفر', 'Available'),
                           '${_fmt(widget.stockOf((it['id'] as num).toInt()))} ${it['unit'] ?? ''}')),
                 ]),
               ),
@@ -933,13 +933,13 @@ class _AccountsTablePageState extends State<AccountsTablePage> {
                   autofocus: true,
                   style: const TextStyle(color: Colors.white, fontSize: 18),
                   cursorColor: Colors.white,
-                  decoration: const InputDecoration(
-                      hintText: 'بحث عن حساب',
+                  decoration: InputDecoration(
+                      hintText: tr('بحث عن حساب', 'Search accounts'),
                       hintStyle: TextStyle(color: Colors.white70),
                       border: InputBorder.none),
                   onChanged: (_) => setState(() {}),
                 )
-              : const Text('قائمة كل الحسابات'),
+              : Text(tr('قائمة كل الحسابات', 'All accounts list')),
           actions: [
             IconButton(
               icon: Icon(_searching ? Icons.close : Icons.search),
@@ -955,9 +955,9 @@ class _AccountsTablePageState extends State<AccountsTablePage> {
             color: const Color(0xFFF3F5F9),
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(children: [
-              _radio('all', 'كل الحسابات'),
-              _radio('customer', 'الزبائن فقط'),
-              _radio('supplier', 'الموردون فقط'),
+              _radio('all', tr('كل الحسابات', 'All accounts')),
+              _radio('customer', tr('الزبائن فقط', 'Customers only')),
+              _radio('supplier', tr('الموردون فقط', 'Suppliers only')),
             ]),
           ),
           Row(children: [
@@ -968,19 +968,19 @@ class _AccountsTablePageState extends State<AccountsTablePage> {
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 color: head,
-                child: const Text('نوع الحركة',
+                child: Text(tr('نوع الحركة', 'Movement type'),
                     style: TextStyle(color: hc, fontSize: 16)),
               ),
             ),
           ]),
           Row(children: [
-            cell('الحساب', flex: 2, bg: head, color: hc),
-            cell('مدين / عليه', bg: head, color: hc),
-            cell('دائن / له', bg: head, color: hc),
+            cell(tr('الحساب', 'Account'), flex: 2, bg: head, color: hc),
+            cell(tr('مدين / عليه', 'Debit / owed by'), bg: head, color: hc),
+            cell(tr('دائن / له', 'Credit / owed to'), bg: head, color: hc),
           ]),
           Expanded(
             child: list.isEmpty
-                ? const Center(child: Text('لا توجد حسابات'))
+                ? Center(child: Text(tr('لا توجد حسابات', 'No accounts')))
                 : ListView.builder(
                     itemCount: list.length,
                     itemBuilder: (c, i) {
@@ -1004,7 +1004,7 @@ class _AccountsTablePageState extends State<AccountsTablePage> {
           SafeArea(
             top: false,
             child: Row(children: [
-              cell('إجمالي', flex: 2, bg: head, color: hc, size: 15),
+              cell(tr('إجمالي', 'Total'), flex: 2, bg: head, color: hc, size: 15),
               cell(_money(totD), bg: head, color: hc, size: 15),
               cell(_money(totC), bg: head, color: hc, size: 15, vline: false),
             ]),
@@ -1110,7 +1110,7 @@ class _AccountsTreePageState extends State<AccountsTreePage> {
       child: Scaffold(
         backgroundColor: const Color(0xFFF3F5F9),
         appBar: AppBar(
-          title: const Text('شجرة الحسابات'),
+          title: Text(tr('شجرة الحسابات', 'Chart of accounts')),
           actions: [
             TextButton(
               onPressed: () => setState(() {
@@ -1122,7 +1122,7 @@ class _AccountsTreePageState extends State<AccountsTreePage> {
                   _collect(widget.root, _open);
                 }
               }),
-              child: Text(_allOpen ? 'طي الكل' : 'توسيع الكل',
+              child: Text(_allOpen ? tr('طي الكل', 'Collapse all') : tr('توسيع الكل', 'Expand all'),
                   style: const TextStyle(color: Colors.white, fontSize: 16)),
             ),
           ],
@@ -1559,7 +1559,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _bkFreq = 'weekly'; // off / daily / weekly
   String _bkLast = ''; // تاريخ آخر نسخة احتياطية
   String _printFmt = 'a4'; // a4 / 80
-  String _rcFooter = 'نسخة مرخصة';
+  String _rcFooter = tr('نسخة مرخصة', 'Licensed copy');
   String _rcAddress = '';
   String _rcPhone = '';
   String _logoB64 = '';
@@ -1906,7 +1906,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
     if (migrated) {
       await _saveData();
-      _showMsg('تم تحديث القيود والأرصدة تلقائياً للنظام الجديد');
+      _showMsg(tr('تم تحديث القيود والأرصدة تلقائياً للنظام الجديد', 'Entries and balances were updated automatically for the new system'));
     }
   }
 
@@ -1971,7 +1971,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           },
           onDelete: (id) async {
             if (id == _coId) {
-              _showMsg('لا يمكن حذف الشركة المفتوحة حالياً. افتح شركة أخرى ثم احذفها');
+              _showMsg(tr('لا يمكن حذف الشركة المفتوحة حالياً. افتح شركة أخرى ثم احذفها', 'Cannot delete the currently open company. Open another company then delete it'));
               return false;
             }
             if (_companies.length <= 1) return false;
@@ -2191,7 +2191,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         Navigator.of(context).pop();
         _loginAs(u.first);
       } else {
-        _showMsg('بيانات الدخول غير صحيحة');
+        _showMsg(tr('بيانات الدخول غير صحيحة', 'Incorrect login details'));
       }
     }
 
@@ -2199,20 +2199,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('تسجيل الدخول'),
+        title: Text(tr('تسجيل الدخول', 'Log in')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('المستخدم الافتراضي: admin / admin',
+            Text(tr('المستخدم الافتراضي: admin / admin', 'Default user: admin / admin'),
                 style: TextStyle(fontSize: 12, color: Colors.grey)),
             TextField(
               controller: uCtrl,
-              decoration: const InputDecoration(labelText: 'اسم المستخدم'),
+              decoration: InputDecoration(labelText: tr('اسم المستخدم', 'Username')),
             ),
             TextField(
               controller: pCtrl,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'كلمة المرور'),
+              decoration: InputDecoration(labelText: tr('كلمة المرور', 'Password')),
               onSubmitted: (_) => tryLogin(),
             ),
           ],
@@ -2220,7 +2220,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         actions: [
           if (_bioEnabled && _bioManager() != null)
             IconButton(
-              tooltip: 'دخول المدير بالبصمة',
+              tooltip: tr('دخول المدير بالبصمة', 'Admin login with fingerprint'),
               icon: const Icon(Icons.fingerprint),
               onPressed: () async {
                 final ok = await _bioAuth();
@@ -2230,7 +2230,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 _loginAs(m);
               },
             ),
-          ElevatedButton(onPressed: tryLogin, child: const Text('دخول')),
+          ElevatedButton(onPressed: tryLogin, child: Text(tr('دخول', 'Log in'))),
         ],
       ),
     );
@@ -2278,7 +2278,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       c += _n(l[2]);
     }
     if (lines.isEmpty || (d - c).abs() > 0.005) {
-      if (mounted) _showMsg('قيد غير متوازن ولم يُرحَّل: $desc');
+      if (mounted) _showMsg(tr('قيد غير متوازن ولم يُرحَّل: $desc', 'Unbalanced entry not posted: $desc'));
       return false;
     }
     if (updateBalances) {
@@ -2592,24 +2592,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('إعادة بناء القيود والأرصدة'),
-        content: const Text(
-            'ستُعاد الأرصدة وكل القيود من الفواتير والسندات والجرد والقيود اليدوية بترتيبها الزمني. '
-            'يُنصح بأخذ نسخة احتياطية أولاً. متابعة؟'),
+        title: Text(tr('إعادة بناء القيود والأرصدة', 'Rebuild entries and balances')),
+        content: Text(
+            tr('ستُعاد الأرصدة وكل القيود من الفواتير والسندات والجرد والقيود اليدوية بترتيبها الزمني. ', 'Balances and all entries will be rebuilt from invoices, vouchers, stock counts and manual entries in chronological order. ')
+            tr('يُنصح بأخذ نسخة احتياطية أولاً. متابعة؟', 'A backup first is recommended. Continue?')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
+              child: Text(tr('إلغاء', 'Cancel'))),
           ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('إعادة البناء')),
+              child: Text(tr('إعادة البناء', 'Rebuild'))),
         ],
       ),
     );
     if (yes != true) return;
     setState(_rebuildLedger);
     await _saveData();
-    _showMsg('تمت إعادة بناء القيود والأرصدة');
+    _showMsg(tr('تمت إعادة بناء القيود والأرصدة', 'Entries and balances rebuilt'));
   }
 
   void _openIncome() {
@@ -2656,11 +2656,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _toggleBio() async {
     if (_currentUser?['role'] != 'مدير') {
-      _showMsg('تفعيل البصمة وإيقافها متاحان للمدير فقط');
+      _showMsg(tr('تفعيل البصمة وإيقافها متاحان للمدير فقط', 'Enabling or disabling fingerprint is available to the admin only'));
       return;
     }
     if (_pinHash.isEmpty) {
-      _showMsg('عيّن رقماً سرياً أولاً، ثم فعّل البصمة');
+      _showMsg(tr('عيّن رقماً سرياً أولاً، ثم فعّل البصمة', 'Set a PIN first, then enable fingerprint'));
       return;
     }
     if (_bioEnabled) {
@@ -2669,13 +2669,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         _bioUser = '';
       });
       await _saveData();
-      _showMsg('أُوقف الفتح بالبصمة');
+      _showMsg(tr('أُوقف الفتح بالبصمة', 'Fingerprint unlock disabled'));
       return;
     }
     final ok = await _bioAuth();
     if (!ok) {
       _showMsg(
-          'تعذر التحقق من البصمة. تأكد أن الجهاز فيه بصمة مسجّلة وأن الإذن مفعّل');
+          tr('تعذر التحقق من البصمة. تأكد أن الجهاز فيه بصمة مسجّلة وأن الإذن مفعّل', 'Could not verify the fingerprint. Make sure a fingerprint is enrolled on the device and permission is granted'));
       return;
     }
     setState(() {
@@ -2683,7 +2683,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _bioUser = _currentUser?['username']?.toString() ?? '';
     });
     await _saveData();
-    _showMsg('تم تفعيل الفتح بالبصمة: ستدخل مباشرة بصلاحية المدير');
+    _showMsg(tr('تم تفعيل الفتح بالبصمة: ستدخل مباشرة بصلاحية المدير', 'Fingerprint unlock enabled: you will enter directly as admin'));
   }
 
   void _pinGate({VoidCallback? then}) {
@@ -2727,18 +2727,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 then?.call();
               } else {
                 ctrl.clear();
-                _showMsg('الرقم السري غير صحيح');
+                _showMsg(tr('الرقم السري غير صحيح', 'Incorrect PIN'));
               }
             }
 
             return AlertDialog(
-              title: const Text('التطبيق مقفل'),
+              title: Text(tr('التطبيق مقفل', 'The app is locked')),
               content: TextField(
                 controller: ctrl,
                 autofocus: true,
                 obscureText: true,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'الرقم السري'),
+                decoration: InputDecoration(labelText: tr('الرقم السري', 'PIN')),
                 onSubmitted: (_) => tryUnlock(),
               ),
               actions: [
@@ -2748,20 +2748,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     final ok = await showDialog<bool>(
                       context: ctx,
                       builder: (c2) => AlertDialog(
-                        title: const Text('نسيت الرقم السري'),
+                        title: Text(tr('نسيت الرقم السري', 'Forgot PIN')),
                         content: TextField(
                           controller: pass,
                           obscureText: true,
-                          decoration: const InputDecoration(
-                              labelText: 'كلمة مرور المدير'),
+                          decoration: InputDecoration(
+                              labelText: tr('كلمة مرور المدير', 'Admin password')),
                         ),
                         actions: [
                           TextButton(
                               onPressed: () => Navigator.pop(c2, false),
-                              child: const Text('إلغاء')),
+                              child: Text(tr('إلغاء', 'Cancel'))),
                           ElevatedButton(
                               onPressed: () => Navigator.pop(c2, true),
-                              child: const Text('إزالة القفل')),
+                              child: Text(tr('إزالة القفل', 'Remove lock'))),
                         ],
                       ),
                     );
@@ -2769,7 +2769,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     final isAdmin = _users.any(
                         (u) => u['role'] == 'مدير' && u['pass'] == pass.text);
                     if (!isAdmin) {
-                      _showMsg('كلمة مرور المدير غير صحيحة');
+                      _showMsg(tr('كلمة مرور المدير غير صحيحة', 'Incorrect admin password'));
                       return;
                     }
                     setState(() => _pinHash = '');
@@ -2778,15 +2778,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     if (ctx.mounted) Navigator.pop(ctx);
                     then?.call();
                   },
-                  child: const Text('نسيت الرقم'),
+                  child: Text(tr('نسيت الرقم', 'Forgot PIN')),
                 ),
                 if (_bioEnabled)
                   IconButton(
-                    tooltip: 'البصمة',
+                    tooltip: tr('البصمة', 'Fingerprint'),
                     icon: const Icon(Icons.fingerprint),
                     onPressed: tryBio,
                   ),
-                ElevatedButton(onPressed: tryUnlock, child: const Text('فتح')),
+                ElevatedButton(onPressed: tryUnlock, child: Text(tr('فتح', 'Open'))),
               ],
             );
           },
@@ -2804,7 +2804,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final r = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(_pinHash.isEmpty ? 'تعيين رقم سري' : 'تغيير الرقم السري'),
+        title: Text(_pinHash.isEmpty ? tr('تعيين رقم سري', 'Set PIN') : tr('تغيير الرقم السري', 'Change PIN')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2813,36 +2813,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               obscureText: true,
               keyboardType: TextInputType.number,
               decoration:
-                  const InputDecoration(labelText: 'الرقم الجديد (4 أرقام فأكثر)'),
+                  InputDecoration(labelText: tr('الرقم الجديد (4 أرقام فأكثر)', 'New PIN (4 digits or more)')),
             ),
             TextField(
               controller: b,
               obscureText: true,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'تأكيد الرقم'),
+              decoration: InputDecoration(labelText: tr('تأكيد الرقم', 'Confirm PIN')),
             ),
           ],
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء', 'Cancel'))),
           if (_pinHash.isNotEmpty)
             TextButton(
                 onPressed: () => Navigator.pop(ctx, 'remove'),
-                child: const Text('إزالة القفل')),
+                child: Text(tr('إزالة القفل', 'Remove lock'))),
           ElevatedButton(
               onPressed: () {
                 if (a.text.trim().length < 4) {
-                  _showMsg('الرقم قصير، أدخل 4 أرقام على الأقل');
+                  _showMsg(tr('الرقم قصير، أدخل 4 أرقام على الأقل', 'PIN is too short, enter at least 4 digits'));
                   return;
                 }
                 if (a.text != b.text) {
-                  _showMsg('الرقمان غير متطابقين');
+                  _showMsg(tr('الرقمان غير متطابقين', 'PINs do not match'));
                   return;
                 }
                 Navigator.pop(ctx, a.text.trim());
               },
-              child: const Text('حفظ')),
+              child: Text(tr('حفظ', 'Save'))),
         ],
       ),
     );
@@ -2894,7 +2894,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           closings: _closings,
           onClose: (counted, note) async {
             if (_closedDate.isNotEmpty && today.compareTo(_closedDate) <= 0) {
-              _showMsg('الفترة مقفلة، لا يمكن تسجيل إغلاق بهذا التاريخ');
+              _showMsg(tr('الفترة مقفلة، لا يمكن تسجيل إغلاق بهذا التاريخ', 'The period is closed, cannot record a closing on this date'));
               return false;
             }
             final exp = _accBalance(kCash);
@@ -2917,7 +2917,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             });
             await _saveData();
             _showMsg(diff.abs() < 0.005
-                ? 'تم إغلاق اليوم، الصندوق مطابق'
+                ? tr('تم إغلاق اليوم، الصندوق مطابق', 'Day closed, cash matches')
                 : 'تم إغلاق اليوم وتسجيل ${diff < 0 ? 'عجز' : 'زيادة'} ${diff.abs().toStringAsFixed(2)}');
             return true;
           },
@@ -2941,7 +2941,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _whatsappRemind(Map<String, dynamic> acc) async {
     final phone = (acc['phone'] ?? '').toString().trim();
     if (phone.isEmpty) {
-      _showMsg('أضف رقم هاتف لهذا الحساب من خيار «تعديل» في الحسابات');
+      _showMsg(tr('أضف رقم هاتف لهذا الحساب من خيار «تعديل» في الحسابات', 'Add a phone number for this account from Edit in Accounts'));
       return;
     }
     final code = acc['code'].toString();
@@ -2994,7 +2994,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (!ok) throw Exception('launch');
     } catch (_) {
       await Clipboard.setData(ClipboardData(text: text));
-      _showMsg('تعذر فتح واتساب، نُسخت الرسالة إلى الحافظة');
+      _showMsg(tr('تعذر فتح واتساب، نُسخت الرسالة إلى الحافظة', 'Could not open WhatsApp, the message was copied to the clipboard'));
     }
   }
 
@@ -3012,7 +3012,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             'مرفق ${invTypeLabel(inv['type'].toString())} رقم $no من $_shopName\nالإجمالي: ${total.toStringAsFixed(2)}${rest > 0.005 ? '\nالمتبقي: ${rest.toStringAsFixed(2)}' : ''}',
       );
     } catch (e) {
-      _showMsg('تعذرت المشاركة: $e');
+      _showMsg(tr('تعذرت المشاركة: $e', 'Sharing failed: $e'));
     }
   }
 
@@ -3103,7 +3103,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             onClose: (d) {
               setState(() => _closedDate = d);
               _saveData();
-              _showMsg('تم إقفال الفترة حتى $d');
+              _showMsg(tr('تم إقفال الفترة حتى $d', 'Period closed until $d'));
             },
           ),
         ),
@@ -3214,7 +3214,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ExportService.shopLogo = bytes;
       if (mounted) setState(() => _logoB64 = b64);
     } catch (_) {
-      _showMsg('تعذر اختيار الصورة');
+      _showMsg(tr('تعذر اختيار الصورة', 'Could not pick the image'));
     }
   }
 
@@ -3252,12 +3252,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       MaterialPageRoute(
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setS) => FormShell(
-            title: 'الإعدادات',
+            title: tr('الإعدادات', 'Settings'),
             onSave: () {
               final v =
                   double.tryParse(taxCtrl.text.trim().replaceAll(',', '.'));
               if (v == null || v < 0 || v > 100) {
-                _showMsg('أدخل نسبة بين 0 و 100');
+                _showMsg(tr('أدخل نسبة بين 0 و 100', 'Enter a rate between 0 and 100'));
                 return;
               }
               setState(() {
@@ -3276,9 +3276,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               Navigator.pop(ctx);
             },
             children: [
-              FormSection(title: 'بيانات المحل', children: [
+              FormSection(title: tr('بيانات المحل', 'Shop details'), children: [
                 FieldRow(
-                  label: 'شعار المحل',
+                  label: tr('شعار المحل', 'Shop logo'),
                   child: Row(children: [
                     if (_logoB64.isNotEmpty)
                       Padding(
@@ -3288,7 +3288,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                     OutlinedButton.icon(
                       icon: const Icon(Icons.image_outlined, size: 18),
-                      label: Text(_logoB64.isEmpty ? 'اختيار شعار' : 'تغيير'),
+                      label: Text(_logoB64.isEmpty ? tr('اختيار شعار', 'Choose logo') : tr('تغيير', 'Change')),
                       onPressed: () async {
                         await _pickLogo();
                         setS(() {});
@@ -3304,16 +3304,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                   ]),
                 ),
-                tfRow('اسم المحل', shopCtrl, hint: 'يظهر في PDF'),
-                tfRow('نسبة الضريبة %', taxCtrl,
-                    keyboard: const TextInputType.numberWithOptions(decimal: true), hint: 'للفواتير الجديدة فقط'),
-                tfRow('رمز الدولة', waCtrl,
+                tfRow(tr('اسم المحل', 'Shop name'), shopCtrl, hint: tr('يظهر في PDF', 'Shown in PDF')),
+                tfRow(tr('نسبة الضريبة %', 'Tax rate %'), taxCtrl,
+                    keyboard: const TextInputType.numberWithOptions(decimal: true), hint: tr('للفواتير الجديدة فقط', 'For new invoices only')),
+                tfRow(tr('رمز الدولة', 'Country code'), waCtrl,
                     keyboard: TextInputType.number,
-                    hint: 'واتساب، مثال 970'),
+                    hint: tr('واتساب، مثال 970', 'WhatsApp, e.g. 970')),
               ]),
-              FormSection(title: 'الطباعة', children: [
+              FormSection(title: tr('الطباعة', 'Printing'), children: [
                 FieldRow(
-                  label: 'شكل الفاتورة',
+                  label: tr('شكل الفاتورة', 'Invoice format'),
                   child: DropdownButtonFormField<String>(
                     initialValue: fmt,
                     isExpanded: true,
@@ -3327,26 +3327,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         border: InputBorder.none, isDense: true),
                   ),
                 ),
-                tfRow('عنوان المحل', addrCtrl, hint: 'يظهر أسفل الإيصال'),
-                tfRow('هاتف المحل', phoneCtrl, hint: 'جوال / هاتف'),
-                tfRow('ذيل الإيصال', footCtrl, hint: 'نسخة مرخصة'),
+                tfRow(tr('عنوان المحل', 'Shop address'), addrCtrl, hint: tr('يظهر أسفل الإيصال', 'Shown at the bottom of the receipt')),
+                tfRow(tr('هاتف المحل', 'Shop phone'), phoneCtrl, hint: tr('جوال / هاتف', 'Mobile / phone')),
+                tfRow(tr('ذيل الإيصال', 'Receipt footer'), footCtrl, hint: tr('نسخة مرخصة', 'Licensed copy')),
               ]),
-              FormSection(title: 'المخزون', children: [
+              FormSection(title: tr('المخزون', 'Stock'), children: [
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('السماح بالبيع قبل الشراء'),
-                  subtitle: const Text(
-                      'يسمح برصيد سالب للمادة، وتُدخل فواتير الشراء لاحقاً'),
+                  title: Text(tr('السماح بالبيع قبل الشراء', 'Allow selling before purchasing')),
+                  subtitle: Text(
+                      tr('يسمح برصيد سالب للمادة، وتُدخل فواتير الشراء لاحقاً', 'Allows negative item balance; purchase invoices can be entered later')),
                   value: allowNeg,
                   onChanged: (v) => setS(() => allowNeg = v),
                 ),
               ]),
-              FormSection(title: 'الأمان', children: [
+              FormSection(title: tr('الأمان', 'Security'), children: [
                 action(
                   Icons.lock,
                   _pinHash.isEmpty
-                      ? 'تعيين رقم سري للتطبيق'
-                      : 'تغيير / إزالة الرقم السري',
+                      ? tr('تعيين رقم سري للتطبيق', 'Set an app PIN')
+                      : tr('تغيير / إزالة الرقم السري', 'Change / remove PIN'),
                   () {
                     Navigator.pop(ctx);
                     _setPinDialog();
@@ -3355,8 +3355,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 action(
                   Icons.fingerprint,
                   _bioEnabled
-                      ? 'إيقاف الفتح بالبصمة'
-                      : 'تفعيل الفتح بالبصمة',
+                      ? tr('إيقاف الفتح بالبصمة', 'Disable fingerprint unlock')
+                      : tr('تفعيل الفتح بالبصمة', 'Enable fingerprint unlock'),
                   () {
                     Navigator.pop(ctx);
                     _toggleBio();
@@ -3405,7 +3405,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           builder: (ctx, setL) {
             final plans = _installments;
             return Scaffold(
-              appBar: AppBar(title: const Text('الأقساط')),
+              appBar: AppBar(title: Text(tr('الأقساط', 'Installments'))),
               floatingActionButton: FloatingActionButton(
                 backgroundColor: kBlue,
                 foregroundColor: Colors.white,
@@ -3416,8 +3416,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: const Icon(Icons.add),
               ),
               body: plans.isEmpty
-                  ? const Center(
-                      child: Text('لا توجد خطط أقساط، اضغط + لإضافة خطة'))
+                  ? Center(
+                      child: Text(tr('لا توجد خطط أقساط، اضغط + لإضافة خطة', 'No installment plans, tap + to add a plan')))
                   : ListView.builder(
                       padding: const EdgeInsets.all(10),
                       itemCount: plans.length,
@@ -3461,10 +3461,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                     ),
                                     Text(
                                         done
-                                            ? 'مكتملة'
+                                            ? tr('مكتملة', 'Completed')
                                             : late
-                                                ? 'متأخرة'
-                                                : 'جارية',
+                                                ? tr('متأخرة', 'Overdue')
+                                                : tr('جارية', 'In progress'),
                                         style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             color: done
@@ -3475,9 +3475,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   ]),
                                   const SizedBox(height: 4),
                                   Text(
-                                      'الإجمالي ${_money(tot)}  |  المسدد ${_money(paid)}  |  المتبقي ${_money(tot - paid)}'),
+                                      tr('الإجمالي ${_money(tot)}  |  المسدد ${_money(paid)}  |  المتبقي ${_money(tot - paid)}', 'Total ${_money(tot)}  |  Paid ${_money(paid)}  |  Remaining ${_money(tot - paid)}')),
                                   if (nextDue.isNotEmpty)
-                                    Text('القسط القادم: $nextDue',
+                                    Text(tr('القسط القادم: $nextDue', 'Next installment: $nextDue'),
                                         style: TextStyle(
                                             color: late
                                                 ? Colors.red
@@ -3499,7 +3499,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _newPlan() async {
     final customers = _accounts.where((a) => a['party'] == 'customer').toList();
     if (customers.isEmpty) {
-      _showMsg('أضف زبوناً أولاً');
+      _showMsg(tr('أضف زبوناً أولاً', 'Add a customer first'));
       return;
     }
     Map<String, dynamic>? acc;
@@ -3513,17 +3513,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       MaterialPageRoute(
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setD) => FormShell(
-            title: 'خطة أقساط جديدة',
+            title: tr('خطة أقساط جديدة', 'New installment plan'),
             onSave: () {
               final total = _parse(totalCtrl.text);
               final count = _parse(countCtrl.text).toInt();
               final days = _parse(daysCtrl.text).toInt();
               if (acc == null) {
-                _showMsg('اختر الزبون');
+                _showMsg(tr('اختر الزبون', 'Choose customer'));
                 return;
               }
               if (total <= 0 || count < 1 || count > 60 || days < 1) {
-                _showMsg('تحقق من المبلغ وعدد الأقساط والفاصل بالأيام');
+                _showMsg(tr('تحقق من المبلغ وعدد الأقساط والفاصل بالأيام', 'Check the amount, number of installments and interval in days'));
                 return;
               }
               final each = _r2(total / count);
@@ -3547,14 +3547,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               });
             },
             children: [
-              FormSection(title: 'بيانات الخطة', children: [
+              FormSection(title: tr('بيانات الخطة', 'Plan details'), children: [
                 FieldRow(
-                  label: 'الزبون',
+                  label: tr('الزبون', 'Customer'),
                   child: InkWell(
                     onTap: () async {
                       final a = await pickFromList(
                         ctx,
-                        title: 'اختيار الزبون',
+                        title: tr('اختيار الزبون', 'Select customer'),
                         list: customers,
                         titleOf: (x) => x['name'].toString(),
                         subtitleOf: (x) => 'الرصيد ${_money(_n(x['balance']))}',
@@ -3569,18 +3569,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     },
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(acc == null ? 'اضغط للاختيار' : acc!['name'].toString(),
+                      child: Text(acc == null ? tr('اضغط للاختيار', 'Tap to choose') : acc!['name'].toString(),
                           style: TextStyle(
                               color: acc == null ? Colors.black45 : null)),
                     ),
                   ),
                 ),
-                tfRow('المبلغ الإجمالي', totalCtrl,
-                    keyboard: const TextInputType.numberWithOptions(decimal: true), hint: 'يُملأ برصيد الزبون'),
-                tfRow('عدد الأقساط', countCtrl, keyboard: TextInputType.number),
-                tfRow('كل (يوم)', daysCtrl, keyboard: TextInputType.number),
+                tfRow(tr('المبلغ الإجمالي', 'Total amount'), totalCtrl,
+                    keyboard: const TextInputType.numberWithOptions(decimal: true), hint: tr('يُملأ برصيد الزبون', 'Filled with the customer balance')),
+                tfRow(tr('عدد الأقساط', 'Number of installments'), countCtrl, keyboard: TextInputType.number),
+                tfRow(tr('كل (يوم)', 'Every (days)'), daysCtrl, keyboard: TextInputType.number),
                 tfRow(
-                  'أول قسط',
+                  tr('أول قسط', 'First installment'),
                   startCtrl,
                   readOnly: true,
                   suffix: const Icon(Icons.edit_calendar, color: kBlue),
@@ -3596,12 +3596,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     }
                   },
                 ),
-                tfRow('ملاحظة', noteCtrl),
+                tfRow(tr('ملاحظة', 'Note'), noteCtrl),
               ]),
-              const Padding(
+              Padding(
                 padding: EdgeInsets.all(8),
                 child: Text(
-                    'الخطة تنظّم سداد دين قائم على الزبون ولا تغيّر الحسابات، وعند تسديد قسط يُنشأ سند قبض تلقائياً.',
+                    tr('الخطة تنظّم سداد دين قائم على الزبون ولا تغيّر الحسابات، وعند تسديد قسط يُنشأ سند قبض تلقائياً.', 'The plan organizes repayment of an existing customer debt without changing the accounts; paying an installment creates a receipt voucher automatically.'),
                     style: TextStyle(fontSize: 12, color: Colors.black54)),
               ),
             ],
@@ -3629,27 +3629,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 actions: [
                   if (accI != -1)
                     IconButton(
-                      tooltip: 'تذكير واتساب',
+                      tooltip: tr('تذكير واتساب', 'WhatsApp reminder'),
                       icon: const Icon(Icons.chat),
                       onPressed: () => _whatsappRemind(_accounts[accI]),
                     ),
                   IconButton(
-                    tooltip: 'حذف الخطة',
+                    tooltip: tr('حذف الخطة', 'Delete plan'),
                     icon: const Icon(Icons.delete),
                     onPressed: () async {
                       final yes = await showDialog<bool>(
                         context: ctx,
                         builder: (d) => AlertDialog(
-                          title: const Text('حذف خطة الأقساط'),
-                          content: const Text(
-                              'تُحذف الخطة فقط، أما السندات المسجلة سابقاً فتبقى.'),
+                          title: Text(tr('حذف خطة الأقساط', 'Delete installment plan')),
+                          content: Text(
+                              tr('تُحذف الخطة فقط، أما السندات المسجلة سابقاً فتبقى.', 'Only the plan is deleted; previously recorded vouchers remain.')),
                           actions: [
                             TextButton(
                                 onPressed: () => Navigator.pop(d, false),
-                                child: const Text('إلغاء')),
+                                child: Text(tr('إلغاء', 'Cancel'))),
                             ElevatedButton(
                                 onPressed: () => Navigator.pop(d, true),
-                                child: const Text('حذف')),
+                                child: Text(tr('حذف', 'Delete'))),
                           ],
                         ),
                       );
@@ -3713,7 +3713,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                 await _payInstallment(pl, e, i);
                                 setL(() {});
                               },
-                              child: Text('تسديد ${_money(rest)}'),
+                              child: Text(tr('تسديد ${_money(rest)}', 'Pay ${_money(rest)}')),
                             ),
                         ]),
                       );
@@ -3730,7 +3730,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _payInstallment(
       Map<String, dynamic> pl, Map e, int index) async {
     if (_closedDate.isNotEmpty && _today().compareTo(_closedDate) <= 0) {
-      _showMsg('الفترة مقفلة، لا يمكن قيد سندات بتاريخ اليوم');
+      _showMsg(tr('الفترة مقفلة، لا يمكن قيد سندات بتاريخ اليوم', 'The period is closed, cannot record vouchers dated today'));
       return;
     }
     final rest = _n(e['amount']) - _n(e['paid']);
@@ -3738,19 +3738,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final amt = await showDialog<double>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('تسديد القسط ${index + 1}'),
+        title: Text(tr('تسديد القسط ${index + 1}', 'Pay installment ${index + 1}')),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'المبلغ المقبوض'),
+          decoration: InputDecoration(labelText: tr('المبلغ المقبوض', 'Amount received')),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء', 'Cancel'))),
           ElevatedButton(
               onPressed: () => Navigator.pop(ctx, _parse(ctrl.text)),
-              child: const Text('قبض')),
+              child: Text(tr('قبض', 'Receive'))),
         ],
       ),
     );
@@ -3769,7 +3769,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
     });
     await _saveData();
-    _showMsg('تم تسجيل القبض وإنشاء السند');
+    _showMsg(tr('تم تسجيل القبض وإنشاء السند', 'Payment recorded and voucher created'));
   }
 
   // ───────────────────────── تصدير Excel ─────────────────────────
@@ -3778,24 +3778,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     try {
       final invRows = <List<dynamic>>[
         [
-          'رقم',
-          'التاريخ',
-          'النوع',
-          'الزبون/المورد',
-          'المخزن',
-          'قبل الخصم',
-          'الخصم',
-          'بعد الخصم',
-          'الضريبة',
-          'الإجمالي',
-          'المدفوع',
-          'المتبقي',
-          'الربح',
-          'البيان'
+          tr('رقم', 'No.'),
+          tr('التاريخ', 'Date'),
+          tr('النوع', 'Type'),
+          tr('الزبون/المورد', 'Customer/Supplier'),
+          tr('المخزن', 'Warehouse'),
+          tr('قبل الخصم', 'Before discount'),
+          tr('الخصم', 'Discount'),
+          tr('بعد الخصم', 'After discount'),
+          tr('الضريبة', 'Tax'),
+          tr('الإجمالي', 'Total'),
+          tr('المدفوع', 'Paid'),
+          tr('المتبقي', 'Remaining'),
+          tr('الربح', 'Profit'),
+          tr('البيان', 'Details')
         ]
       ];
       final lineRows = <List<dynamic>>[
-        ['رقم الفاتورة', 'الصنف', 'الكمية', 'السعر', 'الإجمالي']
+        [tr('رقم الفاتورة', 'Invoice No.'), tr('الصنف', 'Item'), tr('الكمية', 'Quantity'), tr('السعر', 'Price'), tr('الإجمالي', 'Total')]
       ];
       for (final inv in _invoices) {
         final gross = _grossOf(inv);
@@ -3834,12 +3834,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
       final itemRows = <List<dynamic>>[
         [
-          'الصنف',
-          'الوحدة',
-          'سعر الشراء',
-          'سعر البيع',
-          'الكمية الإجمالية',
-          'قيمة المخزون'
+          tr('الصنف', 'Item'),
+          tr('الوحدة', 'Unit'),
+          tr('سعر الشراء', 'Purchase price'),
+          tr('سعر البيع', 'Sale price'),
+          tr('الكمية الإجمالية', 'Total quantity'),
+          tr('قيمة المخزون', 'Stock value')
         ]
       ];
       for (final it in _items) {
@@ -3855,7 +3855,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
 
       final stockRows = <List<dynamic>>[
-        ['المخزن', 'الصنف', 'الكمية']
+        [tr('المخزن', 'Warehouse'), tr('الصنف', 'Item'), tr('الكمية', 'Quantity')]
       ];
       for (final e in _stock.entries) {
         if (e.value.abs() < 0.000001) continue;
@@ -3868,14 +3868,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
 
       final accRows = <List<dynamic>>[
-        ['الرقم', 'الاسم', 'النوع', 'الرصيد']
+        [tr('الرقم', 'No.'), tr('الاسم', 'Name'), tr('النوع', 'Type'), tr('الرصيد', 'Balance')]
       ];
       for (final a in _accounts) {
         accRows.add([a['code'], a['name'], a['type'], _n(a['balance'])]);
       }
 
       final jRows = <List<dynamic>>[
-        ['التاريخ', 'البيان', 'الحساب', 'مدين', 'دائن']
+        [tr('التاريخ', 'Date'), tr('البيان', 'Details'), tr('الحساب', 'Account'), tr('مدين', 'Debit'), tr('دائن', 'Credit')]
       ];
       for (final e in _journal) {
         for (final l in (e['lines'] as List)) {
@@ -3889,7 +3889,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         }
       }
       final vRows = <List<dynamic>>[
-        ['التاريخ', 'النوع', 'الحساب', 'المبلغ', 'البيان']
+        [tr('التاريخ', 'Date'), tr('النوع', 'Type'), tr('الحساب', 'Account'), tr('المبلغ', 'Amount'), tr('البيان', 'Details')]
       ];
       for (final t in _transactions) {
         vRows.add(
@@ -3897,17 +3897,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
 
       await ExportService.saveExcel('HISBA_report_${_today()}', {
-        'الفواتير': invRows,
-        'بنود الفواتير': lineRows,
-        'الأصناف': itemRows,
-        'المخزون بالمخازن': stockRows,
+        tr('الفواتير', 'Invoices'): invRows,
+        tr('بنود الفواتير', 'Invoice lines'): lineRows,
+        tr('الأصناف', 'Items'): itemRows,
+        tr('المخزون بالمخازن', 'Stock by warehouse'): stockRows,
         'الحسابات': accRows,
         'السندات': vRows,
-        'القيود': jRows,
+        tr('القيود', 'Entries'): jRows,
       });
-      _showMsg('تم إنشاء ملف Excel');
+      _showMsg(tr('تم إنشاء ملف Excel', 'Excel file created'));
     } catch (e) {
-      _showMsg('تعذر التصدير: $e');
+      _showMsg(tr('تعذر التصدير: $e', 'Export failed: $e'));
     }
   }
 
@@ -3924,27 +3924,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             children: [
               ListTile(
                 leading: const Icon(Icons.print),
-                title: const Text('طباعة / معاينة'),
+                title: Text(tr('طباعة / معاينة', 'Print / preview')),
                 onTap: () async {
                   Navigator.pop(ctx);
                   try {
                     final bytes = await build();
                     await ExportService.printPdf(bytes, name);
                   } catch (e) {
-                    _showMsg('تعذر إنشاء PDF: $e');
+                    _showMsg(tr('تعذر إنشاء PDF: $e', 'Could not create PDF: $e'));
                   }
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.share),
-                title: const Text('مشاركة أو تنزيل PDF'),
+                title: Text(tr('مشاركة أو تنزيل PDF', 'Share or download PDF')),
                 onTap: () async {
                   Navigator.pop(ctx);
                   try {
                     final bytes = await build();
                     await ExportService.sharePdf(bytes, name);
                   } catch (e) {
-                    _showMsg('تعذر إنشاء PDF: $e');
+                    _showMsg(tr('تعذر إنشاء PDF: $e', 'Could not create PDF: $e'));
                   }
                 },
               ),
@@ -4136,7 +4136,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
     final w = await pickFromList(
       context,
-      title: 'اختيار المستودع',
+      title: tr('اختيار المستودع', 'Select warehouse'),
       list: _warehouses,
       titleOf: (w) => w['name'].toString(),
     );
@@ -4146,7 +4146,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _pickAccountStatement() async {
     final a = await pickFromList(
       context,
-      title: 'حركة حساب',
+      title: tr('حركة حساب', 'Account statement'),
       list: _accounts,
       titleOf: (a) => a['name'].toString(),
       subtitleOf: (a) => a['code'].toString(),
@@ -4156,7 +4156,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Future<void> _editPrices(bool sell) async {
     if (_items.isEmpty) {
-      _showMsg('لا توجد أصناف');
+      _showMsg(tr('لا توجد أصناف', 'No items'));
       return;
     }
     final ok = await Navigator.push<bool>(
@@ -4168,13 +4168,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (ok == true) {
       setState(() {});
       await _saveData();
-      _showMsg('تم حفظ الأسعار');
+      _showMsg(tr('تم حفظ الأسعار', 'Prices saved'));
     }
   }
 
   void _openItemMovement({Map<String, dynamic>? item}) {
     if (_items.isEmpty) {
-      _showMsg('لا توجد أصناف');
+      _showMsg(tr('لا توجد أصناف', 'No items'));
       return;
     }
     Navigator.push(
@@ -4216,7 +4216,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // ───────────────────────── المجموعات ─────────────────────────
 
   Widget _groupRow(String current, ValueChanged<String> onChanged,
-      {String label = 'التصنيف'}) {
+      {String label = tr('التصنيف', 'Category')}) {
     if (_groups.isEmpty) return const SizedBox.shrink();
     final v = _groups.contains(current) ? current : '';
     return FieldRow(
@@ -4225,7 +4225,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         initialValue: v,
         isExpanded: true,
         items: [
-          const DropdownMenuItem(value: '', child: Text('بدون تصنيف')),
+          DropdownMenuItem(value: '', child: Text(tr('بدون تصنيف', 'Uncategorized'))),
           ..._groups.map((g) => DropdownMenuItem(value: g, child: Text(g))),
         ],
         onChanged: (x) => onChanged(x ?? ''),
@@ -4238,12 +4238,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final chips = <Widget>[
       ActionChip(
         avatar: const Icon(Icons.folder_open, size: 18),
-        label: const Text('المجموعات'),
+        label: Text(tr('المجموعات', 'Groups')),
         onPressed: () => _requirePerm('accounts', _manageGroups),
       ),
       if (_groups.isNotEmpty)
         ChoiceChip(
-          label: const Text('الكل'),
+          label: Text(tr('الكل', 'All')),
           selected: selected.isEmpty,
           onSelected: (_) => onSelect(''),
         ),
@@ -4275,14 +4275,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         content: TextField(
           controller: c,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'اسم المجموعة'),
+          decoration: InputDecoration(labelText: tr('اسم المجموعة', 'Group name')),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء', 'Cancel'))),
           ElevatedButton(
               onPressed: () => Navigator.pop(ctx, c.text.trim()),
-              child: const Text('حفظ')),
+              child: Text(tr('حفظ', 'Save'))),
         ],
       ),
     );
@@ -4297,20 +4297,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: const Text('المجموعات'),
+          title: Text(tr('المجموعات', 'Groups')),
           content: SizedBox(
             width: double.maxFinite,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                    'أنشئ مجموعات (مثل: جملة، مفرق، مطاعم، مشروبات) ثم اربط بها الزبائن والموردين والأصناف من شاشة تعديل كل منها.',
+                Text(
+                    tr('أنشئ مجموعات (مثل: جملة، مفرق، مطاعم، مشروبات) ثم اربط بها الزبائن والموردين والأصناف من شاشة تعديل كل منها.', 'Create groups (e.g. wholesale, retail, restaurants, drinks) then link customers, suppliers and items to them from each edit screen.'),
                     style: TextStyle(fontSize: 12, color: Colors.grey)),
                 const SizedBox(height: 8),
                 if (_groups.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(16),
-                    child: Text('لا توجد مجموعات بعد'),
+                    child: Text(tr('لا توجد مجموعات بعد', 'No groups yet')),
                   )
                 else
                   Flexible(
@@ -4321,7 +4321,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           ListTile(
                             dense: true,
                             title: Text(g),
-                            subtitle: Text('مرتبطة بـ ${_groupCount(g)} عنصر'),
+                            subtitle: Text(tr('مرتبطة بـ ${_groupCount(g)} عنصر', 'Linked to ${_groupCount(g)} items')),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -4329,10 +4329,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   icon: const Icon(Icons.edit, size: 20),
                                   onPressed: () async {
                                     final n =
-                                        await _askGroupName('تعديل المجموعة', g);
+                                        await _askGroupName(tr('تعديل المجموعة', 'Edit group'), g);
                                     if (n == null || n.isEmpty || n == g) return;
                                     if (_groups.contains(n)) {
-                                      _showMsg('يوجد مجموعة بهذا الاسم');
+                                      _showMsg(tr('يوجد مجموعة بهذا الاسم', 'A group with this name already exists'));
                                       return;
                                     }
                                     setState(() {
@@ -4361,18 +4361,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                     final yes = await showDialog<bool>(
                                       context: ctx,
                                       builder: (c2) => AlertDialog(
-                                        title: const Text('حذف المجموعة'),
+                                        title: Text(tr('حذف المجموعة', 'Delete group')),
                                         content: Text(
-                                            'سيتم حذف المجموعة «$g» وإزالتها من الزبائن والأصناف المرتبطة بها (لا تُحذف الحسابات ولا الأصناف). متأكد؟'),
+                                            tr('سيتم حذف المجموعة «$g» وإزالتها من الزبائن والأصناف المرتبطة بها (لا تُحذف الحسابات ولا الأصناف). متأكد؟', 'The group $g will be deleted and removed from linked customers and items (accounts and items are not deleted). Are you sure?')),
                                         actions: [
                                           TextButton(
                                               onPressed: () =>
                                                   Navigator.pop(c2, false),
-                                              child: const Text('إلغاء')),
+                                              child: Text(tr('إلغاء', 'Cancel'))),
                                           ElevatedButton(
                                               onPressed: () =>
                                                   Navigator.pop(c2, true),
-                                              child: const Text('حذف')),
+                                              child: Text(tr('حذف', 'Delete'))),
                                         ],
                                       ),
                                     );
@@ -4408,13 +4408,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('إغلاق')),
+                child: Text(tr('إغلاق', 'Close'))),
             ElevatedButton.icon(
               onPressed: () async {
-                final n = await _askGroupName('مجموعة جديدة', '');
+                final n = await _askGroupName(tr('مجموعة جديدة', 'New group'), '');
                 if (n == null || n.isEmpty) return;
                 if (_groups.contains(n)) {
-                  _showMsg('يوجد مجموعة بهذا الاسم');
+                  _showMsg(tr('يوجد مجموعة بهذا الاسم', 'A group with this name already exists'));
                   return;
                 }
                 setState(() => _groups.add(n));
@@ -4422,7 +4422,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 await _saveData();
               },
               icon: const Icon(Icons.add),
-              label: const Text('مجموعة جديدة'),
+              label: Text(tr('مجموعة جديدة', 'New group')),
             ),
           ],
         ),
@@ -4554,10 +4554,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             .toString();
       } catch (_) {}
       if (msg.toLowerCase().contains('already')) {
-        throw Exception('هذا البريد مسجل مسبقاً، استخدم «تسجيل الدخول»');
+        throw Exception(tr('هذا البريد مسجل مسبقاً، استخدم «تسجيل الدخول»', 'This email is already registered, use Log in'));
       }
       if (msg.toLowerCase().contains('password')) {
-        throw Exception('كلمة المرور ضعيفة (6 أحرف على الأقل)');
+        throw Exception(tr('كلمة المرور ضعيفة (6 أحرف على الأقل)', 'Weak password (at least 6 characters)'));
       }
       throw Exception('تعذر إنشاء الحساب ($code) $msg');
     }
@@ -4581,26 +4581,28 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (c1 == 200) {
         final l = jsonDecode(b1) as List;
         if (l.isEmpty) {
-          _acctSubText = 'لا يوجد اشتراك';
+          _acctSubText = tr('لا يوجد اشتراك', 'No subscription');
         } else {
           final r = l.first as Map;
           final exp = DateTime.tryParse((r['expires_at'] ?? '').toString());
           final active = r['is_active'] != false;
           final trial = (r['plan_type'] ?? '').toString() == 'trial';
           if (!active) {
-            _acctSubText = 'موقوف';
+            _acctSubText = tr('موقوف', 'Suspended');
           } else if (exp == null) {
-            _acctSubText = 'مفعّلة';
+            _acctSubText = tr('مفعّلة', 'Active');
           } else {
             final days = exp.difference(DateTime.now()).inDays;
             if (exp.isBefore(DateTime.now())) {
-              _acctSubText = 'منتهية';
+              _acctSubText = tr('منتهية', 'Expired');
             } else if (trial) {
-              _acctSubText = 'تجريبية • متبقي ${days + 1} يوم';
+              _acctSubText = tr('تجريبية • متبقي ${days + 1} يوم', 'Trial • ${days + 1} days left');
             } else if (exp.year >= 2099) {
-              _acctSubText = 'مفعّلة • مدى الحياة';
+              _acctSubText = tr('مفعّلة • مدى الحياة', 'Active • lifetime');
             } else {
-              _acctSubText = 'مفعّلة حتى ${exp.toLocal().toString().substring(0, 10)}';
+              _acctSubText = tr(
+                  'مفعّلة حتى ${exp.toLocal().toString().substring(0, 10)}',
+                  'Active until ${exp.toLocal().toString().substring(0, 10)}');
             }
           }
         }
@@ -4715,23 +4717,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           final ok = await _syncPush();
           if (!ok) await _syncConflict();
         }
-        _syncStatusText = 'متزامن';
-        if (manual) _showMsg('البيانات متزامنة');
+        _syncStatusText = tr('متزامن', 'Synced');
+        if (manual) _showMsg(tr('البيانات متزامنة', 'Data is synced'));
       } else if (rv > _syncVer) {
         if (_syncDirty) {
           await _syncConflict();
         } else if (manual || (ModalRoute.of(context)?.isCurrent ?? true)) {
           final full = await _syncFetch(full: true);
           if (await _syncPullApply(full)) {
-            _syncStatusText = 'متزامن';
-            _showMsg('تم تحديث البيانات من جهاز آخر');
+            _syncStatusText = tr('متزامن', 'Synced');
+            _showMsg(tr('تم تحديث البيانات من جهاز آخر', 'Data updated from another device'));
           }
         }
       } else {
         await _syncConflict(); // السحابة أقدم من هذا الجهاز
       }
     } catch (e) {
-      _syncStatusText = 'تعذر الاتصال';
+      _syncStatusText = tr('تعذر الاتصال', 'Could not connect');
       if (manual) _showMsg('$e');
     } finally {
       _syncBusy = false;
@@ -4745,23 +4747,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('تعارض في البيانات'),
-        content: const Text(
-            'تغيّرت البيانات على السحابة من جهاز آخر، ويوجد على هذا الجهاز تعديلات لم تُرفع. '
-            'لا يمكن دمج الاثنين تلقائياً. اختر النسخة المعتمدة:'),
+        title: Text(tr('تعارض في البيانات', 'Data conflict')),
+        content: Text(
+            tr('تغيّرت البيانات على السحابة من جهاز آخر، ويوجد على هذا الجهاز تعديلات لم تُرفع. ', 'Data changed in the cloud from another device, and this device has unsynced changes. ')
+            tr('لا يمكن دمج الاثنين تلقائياً. اختر النسخة المعتمدة:', 'The two cannot be merged automatically. Choose the version to keep:')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, 'cloud_keep'),
-              child: const Text('اعتماد السحابة مع حفظ نسخة من بياناتي')),
+              child: Text(tr('اعتماد السحابة مع حفظ نسخة من بياناتي', 'Use the cloud and keep a copy of my data'))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, 'cloud'),
-              child: const Text('اعتماد السحابة فقط')),
+              child: Text(tr('اعتماد السحابة فقط', 'Use the cloud only'))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, 'local'),
-              child: const Text('اعتماد بيانات هذا الجهاز')),
+              child: Text(tr('اعتماد بيانات هذا الجهاز', 'Use this device data'))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, 'later'),
-              child: const Text('لاحقاً')),
+              child: Text(tr('لاحقاً', 'Later'))),
         ],
       ),
     );
@@ -4772,12 +4774,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         final row = await _syncFetch();
         _syncVer = (row['version'] as num).toInt();
         final ok = await _syncPush();
-        _showMsg(ok ? 'تم رفع بيانات هذا الجهاز' : 'تعذر الرفع، حاول مجدداً');
+        _showMsg(ok ? tr('تم رفع بيانات هذا الجهاز', 'This device data was uploaded') : tr('تعذر الرفع، حاول مجدداً', 'Upload failed, try again'));
       } else {
         if (c == 'cloud_keep') await _saveBackupToDevice();
         final full = await _syncFetch(full: true);
         final ok = await _syncPullApply(full);
-        _showMsg(ok ? 'تم اعتماد بيانات السحابة' : 'السحابة فارغة');
+        _showMsg(ok ? tr('تم اعتماد بيانات السحابة', 'Cloud data adopted') : tr('السحابة فارغة', 'The cloud is empty'));
       }
     } catch (e) {
       _showMsg('$e');
@@ -4800,42 +4802,42 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (remoteEmpty) {
         final ok = await _syncPush();
         _showMsg(ok
-            ? 'تم رفع بيانات هذا الجهاز إلى السحابة'
-            : 'تعذر الرفع، حاول مجدداً');
+            ? tr('تم رفع بيانات هذا الجهاز إلى السحابة', 'This device data was uploaded to the cloud')
+            : tr('تعذر الرفع، حاول مجدداً', 'Upload failed, try again'));
         return ok;
       }
       if (localEmpty) {
         final ok = await _syncPullApply(row);
-        _showMsg(ok ? 'تم تحميل البيانات من السحابة' : 'تعذر تحميل البيانات');
+        _showMsg(ok ? tr('تم تحميل البيانات من السحابة', 'Data downloaded from the cloud') : tr('تعذر تحميل البيانات', 'Could not download the data'));
         return ok;
       }
       final c = await showDialog<String>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('توجد بيانات في الجهاز وفي السحابة'),
-          content: const Text(
-              'أي نسخة تريد اعتمادها؟ النسخة الأخرى ستُستبدل. يُنصح بأخذ نسخة احتياطية أولاً.'),
+          title: Text(tr('توجد بيانات في الجهاز وفي السحابة', 'There is data on the device and in the cloud')),
+          content: Text(
+              tr('أي نسخة تريد اعتمادها؟ النسخة الأخرى ستُستبدل. يُنصح بأخذ نسخة احتياطية أولاً.', 'Which copy do you want to keep? The other copy will be replaced. A backup first is recommended.')),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('إلغاء')),
+                child: Text(tr('إلغاء', 'Cancel'))),
             TextButton(
                 onPressed: () => Navigator.pop(ctx, 'cloud'),
-                child: const Text('اعتماد السحابة')),
+                child: Text(tr('اعتماد السحابة', 'Use the cloud'))),
             ElevatedButton(
                 onPressed: () => Navigator.pop(ctx, 'local'),
-                child: const Text('اعتماد هذا الجهاز')),
+                child: Text(tr('اعتماد هذا الجهاز', 'Use this device'))),
           ],
         ),
       );
       if (c == null) return false;
       if (c == 'cloud') {
         final ok = await _syncPullApply(row);
-        _showMsg(ok ? 'تم تحميل البيانات من السحابة' : 'تعذر تحميل البيانات');
+        _showMsg(ok ? tr('تم تحميل البيانات من السحابة', 'Data downloaded from the cloud') : tr('تعذر تحميل البيانات', 'Could not download the data'));
         return ok;
       }
       final ok = await _syncPush();
-      _showMsg(ok ? 'تم رفع بيانات هذا الجهاز' : 'تعذر الرفع، حاول مجدداً');
+      _showMsg(ok ? tr('تم رفع بيانات هذا الجهاز', 'This device data was uploaded') : tr('تعذر الرفع، حاول مجدداً', 'Upload failed, try again'));
       return ok;
     } catch (e) {
       _showMsg('$e');
@@ -4856,7 +4858,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           Future<void> go(bool signup) async {
             final mail = mailC.text.trim();
             if (mail.isEmpty || passC.text.isEmpty) {
-              _showMsg('أدخل البريد الإلكتروني وكلمة المرور');
+              _showMsg(tr('أدخل البريد الإلكتروني وكلمة المرور', 'Enter email and password'));
               return;
             }
             setD(() => working = true);
@@ -4873,7 +4875,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 final direct = await _syncSignUp();
                 if (!direct) {
                   _showMsg(
-                      'تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد ثم اضغط «تسجيل الدخول»');
+                      tr('تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد ثم اضغط «تسجيل الدخول»', 'Account created. Open your email, tap the confirmation link, then tap Log in'));
                   if (ctx.mounted) setD(() => working = false);
                   return;
                 }
@@ -4885,7 +4887,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             if (ok) {
               setState(() {
                 _syncOn = true;
-                _syncStatusText = 'متزامن';
+                _syncStatusText = tr('متزامن', 'Synced');
               });
             }
             await _syncPersist();
@@ -4899,7 +4901,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           }
 
           return AlertDialog(
-            title: const Text('حساب السحابة والمزامنة'),
+            title: Text(tr('حساب السحابة والمزامنة', 'Cloud account and sync')),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -4909,8 +4911,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     _syncOn
                         ? (_syncCo == _coId
                             ? 'مفعّلة • $_syncStatusText${_syncLast.isEmpty ? '' : '\nآخر مزامنة: $_syncLast'}'
-                            : 'مفعّلة لشركة أخرى. اضغط «تسجيل الدخول» لنقلها إلى هذه الشركة')
-                        : 'غير مفعّلة',
+                            : tr('مفعّلة لشركة أخرى. اضغط «تسجيل الدخول» لنقلها إلى هذه الشركة', 'Enabled for another company. Tap Log in to move it to this company'))
+                        : tr('غير مفعّلة', 'Not enabled'),
                     style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: _syncOn ? Colors.green.shade700 : Colors.grey),
@@ -4918,12 +4920,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   if (_acctSubText.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('الاشتراك: $_acctSubText',
+                      child: Text(tr('الاشتراك: $_acctSubText', 'Subscription: $_acctSubText'),
                           style: TextStyle(
                               fontWeight: FontWeight.w600,
-                              color: _acctSubText.startsWith('مفعّلة')
+                              color: _acctSubText.startsWith(tr('مفعّلة', 'Active'))
                                   ? Colors.green.shade700
-                                  : (_acctSubText.startsWith('تجريبية')
+                                  : (_acctSubText.startsWith(tr('تجريبية', 'Trial'))
                                       ? Colors.orange.shade800
                                       : Colors.red.shade700))),
                     ),
@@ -4932,17 +4934,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     controller: mailC,
                     keyboardType: TextInputType.emailAddress,
                     decoration:
-                        const InputDecoration(labelText: 'البريد الإلكتروني'),
+                        InputDecoration(labelText: tr('البريد الإلكتروني', 'Email')),
                   ),
                   TextField(
                     controller: passC,
                     obscureText: true,
                     decoration:
-                        const InputDecoration(labelText: 'كلمة المرور'),
+                        InputDecoration(labelText: tr('كلمة المرور', 'Password')),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
-                      'استخدم نفس البريد وكلمة المرور على كل جهاز لتتزامن بياناتك بين أجهزتك فقط. بياناتك مفصولة تماماً عن باقي المشتركين.',
+                  Text(
+                      tr('استخدم نفس البريد وكلمة المرور على كل جهاز لتتزامن بياناتك بين أجهزتك فقط. بياناتك مفصولة تماماً عن باقي المشتركين.', 'Use the same email and password on every device so your data syncs between your devices only. Your data is completely separated from other subscribers.'),
                       style: TextStyle(fontSize: 12, color: Colors.grey)),
                 ],
               ),
@@ -4954,9 +4956,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     setState(() => _syncOn = false);
                     await _syncPersist();
                     if (ctx.mounted) Navigator.pop(ctx);
-                    _showMsg('أُوقفت المزامنة على هذا الجهاز');
+                    _showMsg(tr('أُوقفت المزامنة على هذا الجهاز', 'Sync stopped on this device'));
                   },
-                  child: const Text('إيقاف'),
+                  child: Text(tr('إيقاف', 'Stop')),
                 ),
               if (_syncOn)
                 TextButton(
@@ -4964,15 +4966,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     Navigator.pop(ctx);
                     await _syncTick(manual: true);
                   },
-                  child: const Text('مزامنة الآن'),
+                  child: Text(tr('مزامنة الآن', 'Sync now')),
                 ),
               TextButton(
                 onPressed: working ? null : () => go(true),
-                child: const Text('إنشاء حساب جديد (تجربة مجانية 14 يوماً)'),
+                child: Text(tr('إنشاء حساب جديد (تجربة مجانية 14 يوماً)', 'Create new account (14-day free trial)')),
               ),
               ElevatedButton(
                 onPressed: working ? null : () => go(false),
-                child: Text(working ? 'جاري الاتصال...' : 'تسجيل الدخول'),
+                child: Text(working ? tr('جاري الاتصال...', 'Connecting...') : tr('تسجيل الدخول', 'Log in')),
               ),
             ],
           );
@@ -4998,7 +5000,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       await _saveData();
       return true;
     } catch (e) {
-      _showMsg('تعذرت المشاركة: $e');
+      _showMsg(tr('تعذرت المشاركة: $e', 'Sharing failed: $e'));
       return false;
     }
   }
@@ -5009,10 +5011,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           'HISBA_backup_${_today()}', _buildBackup());
       setState(() => _bkLast = _today());
       await _saveData();
-      _showMsg('تم حفظ ملف النسخة الاحتياطية');
+      _showMsg(tr('تم حفظ ملف النسخة الاحتياطية', 'Backup file saved'));
       return true;
     } catch (e) {
-      _showMsg('تعذر حفظ الملف: $e');
+      _showMsg(tr('تعذر حفظ الملف: $e', 'Could not save the file: $e'));
       return false;
     }
   }
@@ -5040,29 +5042,29 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       showDialog(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('حان موعد النسخة الاحتياطية'),
+          title: Text(tr('حان موعد النسخة الاحتياطية', 'Time for a backup')),
           content: Text(_bkLast.isEmpty
-              ? 'لم تؤخذ نسخة احتياطية بعد. احفظ نسخة الآن لحماية بياناتك.'
+              ? tr('لم تؤخذ نسخة احتياطية بعد. احفظ نسخة الآن لحماية بياناتك.', 'No backup has been taken yet. Save a backup now to protect your data.')
               : 'آخر نسخة كانت بتاريخ $_bkLast. احفظ نسخة جديدة الآن.'),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('لاحقاً')),
+                child: Text(tr('لاحقاً', 'Later'))),
             TextButton(
               onPressed: () async {
                 Navigator.pop(ctx);
                 await _saveBackupToDevice();
               },
-              child: const Text('حفظ على الجهاز'),
+              child: Text(tr('حفظ على الجهاز', 'Save to device')),
             ),
             ElevatedButton.icon(
               onPressed: () async {
                 Navigator.pop(ctx);
                 final ok = await _shareBackup();
-                if (ok) _showMsg('تمت مشاركة النسخة الاحتياطية');
+                if (ok) _showMsg(tr('تمت مشاركة النسخة الاحتياطية', 'Backup shared'));
               },
               icon: const Icon(Icons.cloud_upload),
-              label: const Text('إرسال (Drive / بريد)'),
+              label: Text(tr('إرسال (Drive / بريد)', 'Send (Drive / email)')),
             ),
           ],
         ),
@@ -5075,33 +5077,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: const Text('نسخة احتياطية'),
+          title: Text(tr('نسخة احتياطية', 'Backup')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                    'احفظ نسخة كاملة من بياناتك (حسابات، فواتير، أصناف، مخازن...). '
-                    'اضغط «إرسال» ثم اختر Google Drive أو Gmail لحفظها خارج الجهاز.'),
+                Text(
+                    tr('احفظ نسخة كاملة من بياناتك (حسابات، فواتير، أصناف، مخازن...). ', 'Save a full copy of your data (accounts, invoices, items, warehouses...). ')
+                    tr('اضغط «إرسال» ثم اختر Google Drive أو Gmail لحفظها خارج الجهاز.', 'Tap Send then choose Google Drive or Gmail to keep it off the device.')),
                 const SizedBox(height: 8),
                 Text(
                   _bkLast.isEmpty
-                      ? 'لم تؤخذ نسخة بعد'
+                      ? tr('لم تؤخذ نسخة بعد', 'No backup yet')
                       : 'آخر نسخة: $_bkLast',
                   style: TextStyle(
                       fontWeight: FontWeight.bold,
                       color: _bkDue() ? Colors.red : Colors.green.shade700),
                 ),
                 const Divider(height: 24),
-                const Text('التذكير التلقائي عند الدخول:'),
+                Text(tr('التذكير التلقائي عند الدخول:', 'Automatic reminder on login:')),
                 DropdownButton<String>(
                   value: _bkFreq,
                   isExpanded: true,
-                  items: const [
-                    DropdownMenuItem(value: 'daily', child: Text('كل يوم')),
-                    DropdownMenuItem(value: 'weekly', child: Text('كل أسبوع')),
-                    DropdownMenuItem(value: 'off', child: Text('إيقاف')),
+                  items: [
+                    DropdownMenuItem(value: 'daily', child: Text(tr('كل يوم', 'Every day'))),
+                    DropdownMenuItem(value: 'weekly', child: Text(tr('كل أسبوع', 'Every week'))),
+                    DropdownMenuItem(value: 'off', child: Text(tr('إيقاف', 'Stop'))),
                   ],
                   onChanged: (v) async {
                     setState(() => _bkFreq = v ?? 'weekly');
@@ -5110,8 +5112,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   },
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                    'تنبيه: النسخة تحتوي بيانات المستخدمين وكلمات المرور، فاحفظها في حسابك الخاص فقط.',
+                Text(
+                    tr('تنبيه: النسخة تحتوي بيانات المستخدمين وكلمات المرور، فاحفظها في حسابك الخاص فقط.', 'Warning: the backup contains users and passwords, so keep it in your own account only.'),
                     style: TextStyle(fontSize: 12, color: Colors.grey)),
               ],
             ),
@@ -5121,25 +5123,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: _buildBackup()));
                 if (ctx.mounted) Navigator.pop(ctx);
-                _showMsg('تم نسخ النسخة الاحتياطية إلى الحافظة');
+                _showMsg(tr('تم نسخ النسخة الاحتياطية إلى الحافظة', 'Backup copied to the clipboard'));
               },
-              child: const Text('نسخ'),
+              child: Text(tr('نسخ', 'Copy')),
             ),
             TextButton(
               onPressed: () async {
                 Navigator.pop(ctx);
                 await _saveBackupToDevice();
               },
-              child: const Text('حفظ كملف'),
+              child: Text(tr('حفظ كملف', 'Save as file')),
             ),
             ElevatedButton.icon(
               onPressed: () async {
                 Navigator.pop(ctx);
                 final ok = await _shareBackup();
-                if (ok) _showMsg('تمت مشاركة النسخة الاحتياطية');
+                if (ok) _showMsg(tr('تمت مشاركة النسخة الاحتياطية', 'Backup shared'));
               },
               icon: const Icon(Icons.cloud_upload),
-              label: const Text('إرسال'),
+              label: Text(tr('إرسال', 'Send')),
             ),
           ],
         ),
@@ -5152,20 +5154,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('استعادة نسخة'),
+        title: Text(tr('استعادة نسخة', 'Restore backup')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                  'افتح ملف النسخة (.json) وانسخ محتواه كله، ثم الصقه هنا. '
-                  'تنبيه: ستُستبدل كل البيانات الحالية.'),
+              Text(
+                  tr('افتح ملف النسخة (.json) وانسخ محتواه كله، ثم الصقه هنا. ', 'Open the backup file (.json), copy all its content, then paste it here. ')
+                  tr('تنبيه: ستُستبدل كل البيانات الحالية.', 'Warning: all current data will be replaced.')),
               const SizedBox(height: 8),
               TextField(
                 controller: ctrl,
                 maxLines: 6,
-                decoration: const InputDecoration(
-                    border: OutlineInputBorder(), hintText: 'الصق النسخة هنا'),
+                decoration: InputDecoration(
+                    border: OutlineInputBorder(), hintText: tr('الصق النسخة هنا', 'Paste the backup here')),
               ),
               TextButton.icon(
                 onPressed: () async {
@@ -5173,24 +5175,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   ctrl.text = d?.text ?? '';
                 },
                 icon: const Icon(Icons.paste),
-                label: const Text('لصق من الحافظة'),
+                label: Text(tr('لصق من الحافظة', 'Paste from clipboard')),
               ),
             ],
           ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء', 'Cancel'))),
           ElevatedButton(
             onPressed: () {
               if (_restore(ctrl.text.trim())) {
                 Navigator.pop(ctx);
-                _showMsg('تمت الاستعادة بنجاح');
+                _showMsg(tr('تمت الاستعادة بنجاح', 'Restore completed successfully'));
               } else {
-                _showMsg('النسخة غير صالحة');
+                _showMsg(tr('النسخة غير صالحة', 'Invalid backup'));
               }
             },
-            child: const Text('استعادة'),
+            child: Text(tr('استعادة', 'Restore')),
           ),
         ],
       ),
@@ -5203,7 +5205,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       {String? date}) {
     final vd = (date == null || date.isEmpty) ? _today() : date;
     if (_closedDate.isNotEmpty && vd.compareTo(_closedDate) <= 0) {
-      _showMsg('الفترة مقفلة، لا يمكن قيد سندات بتاريخ $vd');
+      _showMsg(tr('الفترة مقفلة، لا يمكن قيد سندات بتاريخ $vd', 'The period is closed, cannot record vouchers dated $vd'));
       return null;
     }
     int? out;
@@ -5253,7 +5255,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _dateRow(BuildContext ctx, TextEditingController c,
-          {String label = 'التاريخ'}) =>
+          {String label = tr('التاريخ', 'Date')}) =>
       tfRow(
         label,
         c,
@@ -5275,7 +5277,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final id = (t['id'] as num).toInt();
     final oldDate = t['date'].toString();
     if (_closedDate.isNotEmpty && oldDate.compareTo(_closedDate) <= 0) {
-      _showMsg('هذه الفترة مقفلة، لا يمكن تعديل سندات فيها');
+      _showMsg(tr('هذه الفترة مقفلة، لا يمكن تعديل سندات فيها', 'This period is closed, cannot edit vouchers in it'));
       return;
     }
     final linked = t['invId'] != null || t['instId'] != null;
@@ -5298,31 +5300,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               onSave: () {
                 final amt = _parse(amountCtrl.text);
                 if (amt <= 0) {
-                  _showMsg('أدخل مبلغاً صحيحاً أكبر من صفر');
+                  _showMsg(tr('أدخل مبلغاً صحيحاً أكبر من صفر', 'Enter a valid amount greater than zero'));
                   return;
                 }
                 if (accI == -1) {
-                  _showMsg('الحساب غير موجود');
+                  _showMsg(tr('الحساب غير موجود', 'Account not found'));
                   return;
                 }
                 final nd = dateCtrl.text.trim();
                 if (_closedDate.isNotEmpty && nd.compareTo(_closedDate) <= 0) {
-                  _showMsg('الفترة مقفلة، اختر تاريخاً بعد $_closedDate');
+                  _showMsg(tr('الفترة مقفلة، اختر تاريخاً بعد $_closedDate', 'The period is closed, choose a date after $_closedDate'));
                   return;
                 }
                 Navigator.pop(ctx, true);
               },
               children: [
-                FormSection(title: 'بيانات السند', children: [
+                FormSection(title: tr('بيانات السند', 'Voucher details'), children: [
                   FieldRow(
-                    label: 'نوع السند',
+                    label: tr('نوع السند', 'Voucher type'),
                     child: DropdownButtonFormField<String>(
                       key: ValueKey('vt$type$linked'),
                       initialValue: type,
                       isExpanded: true,
-                      items: const [
-                        DropdownMenuItem(value: 'سند قبض', child: Text('سند قبض')),
-                        DropdownMenuItem(value: 'سند صرف', child: Text('سند صرف')),
+                      items: [
+                        DropdownMenuItem(value: 'سند قبض', child: Text(tr('سند قبض', 'Receipt voucher'))),
+                        DropdownMenuItem(value: 'سند صرف', child: Text(tr('سند صرف', 'Payment voucher'))),
                       ],
                       onChanged: linked ? null : (v) => setD(() => type = v ?? type),
                       decoration: const InputDecoration(
@@ -5330,14 +5332,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     ),
                   ),
                   FieldRow(
-                    label: 'الحساب',
+                    label: tr('الحساب', 'Account'),
                     child: InkWell(
                       onTap: linked
                           ? null
                           : () async {
                               final a = await pickFromList(
                                 ctx,
-                                title: 'اختيار الحساب',
+                                title: tr('اختيار الحساب', 'Select account'),
                                 list: _accounts
                                     .where((x) => x['code'] != kCash)
                                     .toList(),
@@ -5352,16 +5354,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
-                  tfRow('المبلغ', amountCtrl,
+                  tfRow(tr('المبلغ', 'Amount'), amountCtrl,
                       keyboard: const TextInputType.numberWithOptions(decimal: true), readOnly: linked),
                   _dateRow(ctx, dateCtrl),
-                  tfRow('البيان', noteCtrl),
+                  tfRow(tr('البيان', 'Details'), noteCtrl),
                 ]),
                 if (linked)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.all(8),
                     child: Text(
-                        'هذا السند مرتبط بفاتورة أو قسط، فالحساب والمبلغ والنوع مقفلة. لتغييرها احذف السند وأنشئ سنداً جديداً.',
+                        tr('هذا السند مرتبط بفاتورة أو قسط، فالحساب والمبلغ والنوع مقفلة. لتغييرها احذف السند وأنشئ سنداً جديداً.', 'This voucher is linked to an invoice or installment, so the account, amount and type are locked. To change them delete the voucher and create a new one.'),
                         style: TextStyle(fontSize: 12, color: Colors.black54)),
                   ),
               ],
@@ -5375,7 +5377,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final nd = dateCtrl.text.trim();
     final note = noteCtrl.text.trim();
     setState(() {
-      _reverseJournalFor(id, 'تعديل');
+      _reverseJournalFor(id, tr('تعديل', 'Edit'));
       final ai = _accounts.indexWhere((a) => a['code'].toString() == code);
       final before = _n(_accounts[ai]['balance']);
       t['type'] = type;
@@ -5389,35 +5391,35 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       t['accDelta'] = _n(_accounts[ai]['balance']) - before;
     });
     await _saveData();
-    _showMsg('تم تعديل السند');
+    _showMsg(tr('تم تعديل السند', 'Voucher updated'));
   }
 
   Future<void> _deleteVoucher(Map<String, dynamic> t) async {
     final id = (t['id'] as num).toInt();
     if (_closedDate.isNotEmpty &&
         t['date'].toString().compareTo(_closedDate) <= 0) {
-      _showMsg('هذه الفترة مقفلة، لا يمكن حذف سندات فيها');
+      _showMsg(tr('هذه الفترة مقفلة، لا يمكن حذف سندات فيها', 'This period is closed, cannot delete vouchers in it'));
       return;
     }
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف السند'),
+        title: Text(tr('حذف السند', 'Delete voucher')),
         content: Text(
             'حذف ${t['type']} رقم ${t['no'] ?? ''} بمبلغ ${_fmt(_n(t['amount']).abs())}؟ سيُعكس أثره على الحسابات والصندوق.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
+              child: Text(tr('إلغاء', 'Cancel'))),
           ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('حذف')),
+              child: Text(tr('حذف', 'Delete'))),
         ],
       ),
     );
     if (yes != true) return;
     setState(() {
-      _reverseJournalFor(id, 'حذف');
+      _reverseJournalFor(id, tr('حذف', 'Delete'));
       if (t['invId'] != null) {
         final ii = _invoices.indexWhere((i) => i['id'] == t['invId']);
         if (ii != -1) {
@@ -5439,7 +5441,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _transactions.removeWhere((x) => x['id'] == t['id']);
     });
     await _saveData();
-    _showMsg('تم حذف السند');
+    _showMsg(tr('تم حذف السند', 'Voucher deleted'));
   }
 
   List<Map<String, dynamic>> _expenseAccounts() => _accounts
@@ -5471,11 +5473,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       MaterialPageRoute(
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setD) => FormShell(
-            title: 'سند قبض / صرف / مصروف',
+            title: tr('سند قبض / صرف / مصروف', 'Receipt / payment / expense voucher'),
             onSave: () {
               final val = _parse(amountCtrl.text);
               if (options.isEmpty) {
-                _showMsg('لا يوجد حساب مقابل');
+                _showMsg(tr('لا يوجد حساب مقابل', 'No counter account'));
                 return;
               }
               if (val > 0) {
@@ -5503,13 +5505,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 }
                 Navigator.pop(ctx);
               } else {
-                _showMsg('أدخل مبلغاً صحيحاً أكبر من صفر');
+                _showMsg(tr('أدخل مبلغاً صحيحاً أكبر من صفر', 'Enter a valid amount greater than zero'));
               }
             },
             children: [
-              FormSection(title: 'بيانات السند', children: [
+              FormSection(title: tr('بيانات السند', 'Voucher details'), children: [
                 FieldRow(
-                  label: 'نوع السند',
+                  label: tr('نوع السند', 'Voucher type'),
                   child: DropdownButtonFormField<String>(
                     initialValue: type,
                     isExpanded: true,
@@ -5550,14 +5552,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
                 if (openInv().isNotEmpty)
                   FieldRow(
-                    label: 'تسديد فاتورة',
+                    label: tr('تسديد فاتورة', 'Invoice payment'),
                     child: DropdownButtonFormField<int?>(
                       key: ValueKey('inv$type$code'),
                       initialValue: settleId,
                       isExpanded: true,
                       items: [
-                        const DropdownMenuItem<int?>(
-                            value: null, child: Text('دفعة عامة على الحساب')),
+                        DropdownMenuItem<int?>(
+                            value: null, child: Text(tr('دفعة عامة على الحساب', 'General payment on account'))),
                         ...openInv().map((i) => DropdownMenuItem<int?>(
                             value: (i['id'] as num).toInt(),
                             child: Text(
@@ -5581,7 +5583,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton.icon(
                       icon: const Icon(Icons.add),
-                      label: const Text('بند مصروف جديد'),
+                      label: Text(tr('بند مصروف جديد', 'New expense item')),
                       onPressed: () async {
                         final acc = await _addExpenseCategoryDialog();
                         if (acc == null) return;
@@ -5592,9 +5594,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       },
                     ),
                   ),
-                tfRow('المبلغ', amountCtrl, keyboard: const TextInputType.numberWithOptions(decimal: true), autofocus: true),
+                tfRow(tr('المبلغ', 'Amount'), amountCtrl, keyboard: const TextInputType.numberWithOptions(decimal: true), autofocus: true),
                 _dateRow(ctx, dateCtrl),
-                tfRow('البيان', noteCtrl),
+                tfRow(tr('البيان', 'Details'), noteCtrl),
               ]),
             ],
           ),
@@ -5621,26 +5623,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: const Text('بند مصروف جديد'),
+          title: Text(tr('بند مصروف جديد', 'New expense item')),
           content: TextField(
             controller: ctrl,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'اسم البند'),
+            decoration: InputDecoration(labelText: tr('اسم البند', 'Item name')),
           ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('إلغاء')),
+                child: Text(tr('إلغاء', 'Cancel'))),
             ElevatedButton(
                 onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-                child: const Text('إضافة')),
+                child: Text(tr('إضافة', 'Add'))),
           ],
         ),
       ),
     );
     if (name == null || name.isEmpty) return null;
     if (_accounts.any((a) => a['name'].toString() == name)) {
-      _showMsg('يوجد حساب بهذا الاسم مسبقاً');
+      _showMsg(tr('يوجد حساب بهذا الاسم مسبقاً', 'An account with this name already exists'));
       return null;
     }
     final acc = {
@@ -5659,11 +5661,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _quickVoucher(Map<String, dynamic> acc) async {
     final code = acc['code'].toString();
     if (code == kCash) {
-      _showMsg('لا يمكن إصدار سند على حساب الصندوق نفسه');
+      _showMsg(tr('لا يمكن إصدار سند على حساب الصندوق نفسه', 'Cannot issue a voucher on the cash account itself'));
       return;
     }
     if (_closedDate.isNotEmpty && _today().compareTo(_closedDate) <= 0) {
-      _showMsg('الفترة مقفلة، لا يمكن قيد سندات بتاريخ اليوم أو قبله');
+      _showMsg(tr('الفترة مقفلة، لا يمكن قيد سندات بتاريخ اليوم أو قبله', 'The period is closed, cannot record vouchers dated today or earlier'));
       return;
     }
     final t = acc['type'].toString();
@@ -5687,24 +5689,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('الرصيد الحالي: ${bal.toStringAsFixed(2)}'),
+                  Text(tr('الرصيد الحالي: ${bal.toStringAsFixed(2)}', 'Current balance: ${bal.toStringAsFixed(2)}')),
                   TextField(
                     controller: amountCtrl,
                     autofocus: true,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: 'المبلغ'),
+                    decoration: InputDecoration(labelText: tr('المبلغ', 'Amount')),
                   ),
                   TextField(
                     controller: noteCtrl,
                     decoration:
-                        const InputDecoration(labelText: 'البيان (اختياري)'),
+                        InputDecoration(labelText: tr('البيان (اختياري)', 'Note (optional)')),
                   ),
                   TextField(
                     controller: qDate,
                     readOnly: true,
-                    decoration: const InputDecoration(
-                        labelText: 'التاريخ',
+                    decoration: InputDecoration(
+                        labelText: tr('التاريخ', 'Date'),
                         suffixIcon: Icon(Icons.edit_calendar)),
                     onTap: () async {
                       final d = await showDatePicker(
@@ -5720,7 +5722,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     contentPadding: EdgeInsets.zero,
                     value: printAfter,
                     onChanged: (v) => setD(() => printAfter = v ?? true),
-                    title: const Text('طباعة السند بعد الحفظ'),
+                    title: Text(tr('طباعة السند بعد الحفظ', 'Print voucher after saving')),
                   ),
                 ],
               ),
@@ -5728,16 +5730,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             actions: [
               TextButton(
                   onPressed: () => Navigator.pop(ctx, false),
-                  child: const Text('إلغاء')),
+                  child: Text(tr('إلغاء', 'Cancel'))),
               ElevatedButton(
                 onPressed: () {
                   if (_parse(amountCtrl.text) <= 0) {
-                    _showMsg('أدخل مبلغاً صحيحاً أكبر من صفر');
+                    _showMsg(tr('أدخل مبلغاً صحيحاً أكبر من صفر', 'Enter a valid amount greater than zero'));
                     return;
                   }
                   Navigator.pop(ctx, true);
                 },
-                child: const Text('حفظ'),
+                child: Text(tr('حفظ', 'Save')),
               ),
             ],
           ),
@@ -5809,15 +5811,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       MaterialPageRoute(
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setD) => FormShell(
-            title: isCustomer ? 'زبون جديد' : 'مورد جديد',
+            title: isCustomer ? tr('زبون جديد', 'New customer') : tr('مورد جديد', 'New supplier'),
             onSave: () {
               final name = nameCtrl.text.trim();
               if (name.isEmpty) {
-                _showMsg('أدخل الاسم');
+                _showMsg(tr('أدخل الاسم', 'Enter the name'));
                 return;
               }
               if (_accounts.any((a) => a['name'].toString() == name)) {
-                _showMsg('يوجد حساب بهذا الاسم مسبقاً');
+                _showMsg(tr('يوجد حساب بهذا الاسم مسبقاً', 'An account with this name already exists'));
                 return;
               }
               Navigator.pop(ctx, {
@@ -5837,39 +5839,39 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               });
             },
             children: [
-              FormSection(title: 'بيانات الحساب', children: [
+              FormSection(title: tr('بيانات الحساب', 'Account details'), children: [
                 FieldRow(
-                  label: 'النوع',
+                  label: tr('النوع', 'Type'),
                   child: SegmentedButton<bool>(
                     showSelectedIcon: false,
-                    segments: const [
-                      ButtonSegment(value: true, label: Text('زبون')),
-                      ButtonSegment(value: false, label: Text('مورد')),
+                    segments: [
+                      ButtonSegment(value: true, label: Text(tr('زبون', 'Customer'))),
+                      ButtonSegment(value: false, label: Text(tr('مورد', 'Supplier'))),
                     ],
                     selected: {isCustomer},
                     onSelectionChanged: (v) => setD(() => isCustomer = v.first),
                   ),
                 ),
-                tfRow('الاسم', nameCtrl, autofocus: true),
-                tfRow('الهاتف', phoneCtrl,
-                    keyboard: TextInputType.phone, hint: 'اختياري'),
-                tfRow('العنوان', addrCtrl, hint: 'اختياري'),
-                tfRow('الرقم الضريبي', taxCtrl, hint: 'اختياري'),
-                _groupRow(grp, (v) => grp = v, label: 'المجموعة'),
+                tfRow(tr('الاسم', 'Name'), nameCtrl, autofocus: true),
+                tfRow(tr('الهاتف', 'Phone'), phoneCtrl,
+                    keyboard: TextInputType.phone, hint: tr('اختياري', 'Optional')),
+                tfRow(tr('العنوان', 'Address'), addrCtrl, hint: tr('اختياري', 'Optional')),
+                tfRow(tr('الرقم الضريبي', 'Tax number'), taxCtrl, hint: tr('اختياري', 'Optional')),
+                _groupRow(grp, (v) => grp = v, label: tr('المجموعة', 'Group')),
               ]),
               _openingSection(opDebit, opCredit, () => setD(() {})),
               if (isCustomer)
-                FormSection(title: 'الائتمان والأسعار', children: [
-                  tfRow('حد الائتمان', limitCtrl,
-                      keyboard: const TextInputType.numberWithOptions(decimal: true), hint: '0 = بدون حد'),
+                FormSection(title: tr('الائتمان والأسعار', 'Credit and prices'), children: [
+                  tfRow(tr('حد الائتمان', 'Credit limit'), limitCtrl,
+                      keyboard: const TextInputType.numberWithOptions(decimal: true), hint: tr('0 = بدون حد', '0 = no limit')),
                   FieldRow(
-                    label: 'فئة السعر',
+                    label: tr('فئة السعر', 'Price tier'),
                     child: DropdownButtonFormField<String>(
                       initialValue: tier,
                       isExpanded: true,
-                      items: const [
-                        DropdownMenuItem(value: 'retail', child: Text('مفرد')),
-                        DropdownMenuItem(value: 'wholesale', child: Text('جملة')),
+                      items: [
+                        DropdownMenuItem(value: 'retail', child: Text(tr('مفرد', 'Retail'))),
+                        DropdownMenuItem(value: 'wholesale', child: Text(tr('جملة', 'Wholesale'))),
                       ],
                       onChanged: (v) => tier = v ?? 'retail',
                       decoration: const InputDecoration(
@@ -5948,30 +5950,30 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       MaterialPageRoute(
         builder: (ctx) => StatefulBuilder(
           builder: (ctx, setD) => FormShell(
-          title: 'تعديل الحساب $code',
+          title: tr('تعديل الحساب $code', 'Edit account $code'),
           onSave: () => Navigator.pop(ctx, true),
           children: [
-            FormSection(title: 'بيانات الحساب', children: [
-              tfRow('الاسم', nameCtrl),
+            FormSection(title: tr('بيانات الحساب', 'Account details'), children: [
+              tfRow(tr('الاسم', 'Name'), nameCtrl),
               if (!isSystem)
-                tfRow('الهاتف', phoneCtrl, keyboard: TextInputType.phone),
-              if (isParty) tfRow('العنوان', addrCtrl),
-              if (isParty) tfRow('الرقم الضريبي', taxCtrl),
-              if (isParty) _groupRow(grpEdit, (v) => grpEdit = v, label: 'المجموعة'),
+                tfRow(tr('الهاتف', 'Phone'), phoneCtrl, keyboard: TextInputType.phone),
+              if (isParty) tfRow(tr('العنوان', 'Address'), addrCtrl),
+              if (isParty) tfRow(tr('الرقم الضريبي', 'Tax number'), taxCtrl),
+              if (isParty) _groupRow(grpEdit, (v) => grpEdit = v, label: tr('المجموعة', 'Group')),
             ]),
             if (isParty) _openingSection(opDebit, opCredit, () => setD(() {})),
             if (hasLimit)
-              FormSection(title: 'الائتمان والأسعار', children: [
-                tfRow('حد الائتمان', limitCtrl,
-                    keyboard: const TextInputType.numberWithOptions(decimal: true), hint: '0 = بدون حد'),
+              FormSection(title: tr('الائتمان والأسعار', 'Credit and prices'), children: [
+                tfRow(tr('حد الائتمان', 'Credit limit'), limitCtrl,
+                    keyboard: const TextInputType.numberWithOptions(decimal: true), hint: tr('0 = بدون حد', '0 = no limit')),
                 FieldRow(
-                  label: 'فئة السعر',
+                  label: tr('فئة السعر', 'Price tier'),
                   child: DropdownButtonFormField<String>(
                     initialValue: tierEdit,
                     isExpanded: true,
-                    items: const [
-                      DropdownMenuItem(value: 'retail', child: Text('مفرد')),
-                      DropdownMenuItem(value: 'wholesale', child: Text('جملة')),
+                    items: [
+                      DropdownMenuItem(value: 'retail', child: Text(tr('مفرد', 'Retail'))),
+                      DropdownMenuItem(value: 'wholesale', child: Text(tr('جملة', 'Wholesale'))),
                     ],
                     onChanged: (v) => tierEdit = v ?? 'retail',
                     decoration: const InputDecoration(
@@ -5986,11 +5988,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     if (ok != true) return;
     final name = nameCtrl.text.trim();
     if (name.isEmpty) {
-      _showMsg('الاسم مطلوب');
+      _showMsg(tr('الاسم مطلوب', 'Name is required'));
       return;
     }
     if (_accounts.any((a) => a['code'] != code && a['name'].toString() == name)) {
-      _showMsg('يوجد حساب بهذا الاسم مسبقاً');
+      _showMsg(tr('يوجد حساب بهذا الاسم مسبقاً', 'An account with this name already exists'));
       return;
     }
     setState(() {
@@ -6013,7 +6015,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       }
     });
     await _saveData();
-    _showMsg('تم تعديل الحساب');
+    _showMsg(tr('تم تعديل الحساب', 'Account updated'));
   }
 
   void _ensureOpeningAccount() {
@@ -6030,7 +6032,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// يُسجَّل بقيد مزدوج مقابل حساب الأرصدة الافتتاحية، ويُعكس القديم عند التعديل.
   void _setOpening(Map<String, dynamic> acc, double debit, double credit) {
     final oldId = (acc['openId'] as num?)?.toInt();
-    if (oldId != null) _reverseJournalFor(oldId, 'تعديل رصيد افتتاحي');
+    if (oldId != null) _reverseJournalFor(oldId, tr('تعديل رصيد افتتاحي', 'Edit opening balance'));
     acc['openDebit'] = debit;
     acc['openCredit'] = credit;
     final net = _r2(debit - credit);
@@ -6063,7 +6065,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void _removeOpening(Map<String, dynamic> acc) {
     final id = (acc['openId'] as num?)?.toInt();
     if (id == null) return;
-    _reverseJournalFor(id, 'حذف');
+    _reverseJournalFor(id, tr('حذف', 'Delete'));
     _journal.removeWhere((e) => (e['srcId'] as num?)?.toInt() == id);
     acc['openId'] = null;
   }
@@ -6071,19 +6073,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Widget _openingSection(TextEditingController d, TextEditingController c,
       VoidCallback onChange) {
     final net = _parse(d.text) - _parse(c.text);
-    return FormSection(title: 'الرصيد الافتتاحي', children: [
-      tfRow('مدين / عليه', d,
+    return FormSection(title: tr('الرصيد الافتتاحي', 'Opening balance'), children: [
+      tfRow(tr('مدين / عليه', 'Debit / owed by'), d,
           keyboard: const TextInputType.numberWithOptions(decimal: true), hint: '0', onChanged: (_) => onChange()),
-      tfRow('دائن / له', c,
+      tfRow(tr('دائن / له', 'Credit / owed to'), c,
           keyboard: const TextInputType.numberWithOptions(decimal: true), hint: '0', onChanged: (_) => onChange()),
       FieldRow(
-        label: 'الرصيد الافتتاحي',
+        label: tr('الرصيد الافتتاحي', 'Opening balance'),
         child: Container(
           alignment: AlignmentDirectional.centerStart,
           color: const Color(0xFFF1F3F6),
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
           child: Text(
-            '${_money(net.abs())}${net > 0.005 ? '  مدين' : net < -0.005 ? '  دائن' : ''}',
+            '${_money(net.abs())}${net > 0.005 ? tr('  مدين', '  Debit') : net < -0.005 ? tr('  دائن', '  Credit') : ''}',
             style: const TextStyle(
                 color: kBlue, fontSize: 17, fontWeight: FontWeight.bold),
           ),
@@ -6111,25 +6113,25 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   Future<void> _deleteAccount(Map<String, dynamic> acc) async {
     final code = acc['code'].toString();
     if (_systemCodes.contains(code)) {
-      _showMsg('هذا حساب أساسي في النظام ولا يمكن حذفه');
+      _showMsg(tr('هذا حساب أساسي في النظام ولا يمكن حذفه', 'This is a core system account and cannot be deleted'));
       return;
     }
     if (_accountUsed(code)) {
-      _showMsg('لا يمكن حذف حساب عليه فواتير أو حركات. يمكنك تعديل اسمه فقط');
+      _showMsg(tr('لا يمكن حذف حساب عليه فواتير أو حركات. يمكنك تعديل اسمه فقط', 'Cannot delete an account with invoices or movements. You can only edit its name'));
       return;
     }
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف الحساب'),
+        title: Text(tr('حذف الحساب', 'Delete account')),
         content: Text('حذف «${acc['name']}»؟'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
+              child: Text(tr('إلغاء', 'Cancel'))),
           ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('حذف')),
+              child: Text(tr('حذف', 'Delete'))),
         ],
       ),
     );
@@ -6139,7 +6141,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _accounts.removeWhere((a) => a['code'].toString() == code);
     });
     await _saveData();
-    _showMsg('تم حذف الحساب');
+    _showMsg(tr('تم حذف الحساب', 'Account deleted'));
   }
 
   /// فحص حد الائتمان قبل حفظ فاتورة بيع آجلة. true = المتابعة.
@@ -6164,7 +6166,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       builder: (ctx) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: const Text('تجاوز حد الائتمان'),
+          title: Text(tr('تجاوز حد الائتمان', 'Credit limit exceeded')),
           content: Text(
               'الزبون «${acc['name']}»\nحد الائتمان: ${limit.toStringAsFixed(2)}\n'
               'الرصيد الحالي: ${cur.toStringAsFixed(2)}\n'
@@ -6173,11 +6175,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('إلغاء')),
+                child: Text(tr('إلغاء', 'Cancel'))),
             if (canOverride)
               ElevatedButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('متابعة رغم ذلك')),
+                  child: Text(tr('متابعة رغم ذلك', 'Continue anyway'))),
           ],
         ),
       ),
@@ -6196,7 +6198,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             children: [
               ListTile(
                 leading: const Icon(Icons.person_add),
-                title: const Text('زبون جديد'),
+                title: Text(tr('زبون جديد', 'New customer')),
                 onTap: () {
                   Navigator.pop(ctx);
                   _addPartyDialog(customer: true);
@@ -6204,7 +6206,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               ListTile(
                 leading: const Icon(Icons.local_shipping),
-                title: const Text('مورد جديد'),
+                title: Text(tr('مورد جديد', 'New supplier')),
                 onTap: () {
                   Navigator.pop(ctx);
                   _addPartyDialog(customer: false);
@@ -6212,7 +6214,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               ListTile(
                 leading: const Icon(Icons.payments),
-                title: const Text('بند مصروف جديد'),
+                title: Text(tr('بند مصروف جديد', 'New expense item')),
                 onTap: () {
                   Navigator.pop(ctx);
                   _addExpenseCategoryDialog();
@@ -6220,7 +6222,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               ),
               ListTile(
                 leading: const Icon(Icons.account_tree),
-                title: const Text('حساب جديد في الشجرة'),
+                title: Text(tr('حساب جديد في الشجرة', 'New account in the tree')),
                 onTap: () {
                   Navigator.pop(ctx);
                   _openAccountDialog();
@@ -6241,7 +6243,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حساب جديد في الشجرة'),
+        title: Text(tr('حساب جديد في الشجرة', 'New account in the tree')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -6250,11 +6252,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 controller: codeCtrl,
                 keyboardType: TextInputType.number,
                 decoration:
-                    const InputDecoration(labelText: 'رقم الحساب (مثال: 1205)'),
+                    InputDecoration(labelText: tr('رقم الحساب (مثال: 1205)', 'Account number (e.g. 1205)')),
               ),
               TextField(
                 controller: nameCtrl,
-                decoration: const InputDecoration(labelText: 'اسم الحساب'),
+                decoration: InputDecoration(labelText: tr('اسم الحساب', 'Account name')),
               ),
               DropdownButtonFormField<String>(
                 initialValue: cat,
@@ -6262,24 +6264,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                     .toList(),
                 onChanged: (v) => cat = v!,
-                decoration: const InputDecoration(labelText: 'التصنيف'),
+                decoration: InputDecoration(labelText: tr('التصنيف', 'Category')),
               ),
             ],
           ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء', 'Cancel'))),
           ElevatedButton(
             onPressed: () {
               final code = codeCtrl.text.trim();
               final name = nameCtrl.text.trim();
               if (code.isEmpty || name.isEmpty) {
-                _showMsg('أكمل رقم واسم الحساب');
+                _showMsg(tr('أكمل رقم واسم الحساب', 'Complete the account number and name'));
                 return;
               }
               if (_accounts.any((a) => a['code'] == code)) {
-                _showMsg('رقم الحساب موجود مسبقاً');
+                _showMsg(tr('رقم الحساب موجود مسبقاً', 'Account number already exists'));
                 return;
               }
               setState(() => _accounts.add(
@@ -6287,7 +6289,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               _saveData();
               Navigator.pop(ctx);
             },
-            child: const Text('إضافة'),
+            child: Text(tr('إضافة', 'Add')),
           ),
         ],
       ),
@@ -6337,7 +6339,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           voucherLabel: code == kCash
               ? null
               : (type == 'خصوم' || type == 'مصروفات')
-                  ? 'سند دفع'
+                  ? tr('سند دفع', 'Payment voucher')
                   : 'سند قبض',
           onVoucher: () => _quickVoucher(acc),
           onWhatsapp: (type == 'أصول' || type == 'خصوم')
@@ -6371,19 +6373,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(wh == null ? 'مخزن جديد' : 'تعديل المخزن'),
+        title: Text(wh == null ? tr('مخزن جديد', 'New warehouse') : tr('تعديل المخزن', 'Edit warehouse')),
         content: TextField(
           controller: nameCtrl,
-          decoration: const InputDecoration(labelText: 'اسم المخزن'),
+          decoration: InputDecoration(labelText: tr('اسم المخزن', 'Warehouse name')),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء', 'Cancel'))),
           ElevatedButton(
             onPressed: () {
               final name = nameCtrl.text.trim();
               if (name.isEmpty) {
-                _showMsg('أدخل اسم المخزن');
+                _showMsg(tr('أدخل اسم المخزن', 'Enter the warehouse name'));
                 return;
               }
               setState(() {
@@ -6396,7 +6398,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               _saveData();
               Navigator.pop(ctx);
             },
-            child: const Text('حفظ'),
+            child: Text(tr('حفظ', 'Save')),
           ),
         ],
       ),
@@ -6406,7 +6408,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// جرد مخزن: يُدخل المستخدم الكمية الفعلية، وتُسوَّى الفروقات.
   Future<void> _openCount(Map<String, dynamic> w) async {
     if (_items.isEmpty) {
-      _showMsg('لا توجد أصناف للجرد');
+      _showMsg(tr('لا توجد أصناف للجرد', 'No items to count'));
       return;
     }
     final wid = (w['id'] as num).toInt();
@@ -6427,7 +6429,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
     if (result == null) return;
     if (result.isEmpty) {
-      _showMsg('لا توجد فروقات في الجرد');
+      _showMsg(tr('لا توجد فروقات في الجرد', 'No count differences'));
       return;
     }
     setState(() {
@@ -6453,16 +6455,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       });
     });
     _saveData();
-    _showMsg('تمت تسوية الجرد (${result.length} صنف)');
+    _showMsg(tr('تمت تسوية الجرد (${result.length} صنف)', 'Count settled (${result.length} items)'));
   }
 
   void _openTransferDialog() {
     if (_warehouses.length < 2) {
-      _showMsg('أضف مخزناً ثانياً أولاً');
+      _showMsg(tr('أضف مخزناً ثانياً أولاً', 'Add a second warehouse first'));
       return;
     }
     if (_items.isEmpty) {
-      _showMsg('أضف صنفاً أولاً');
+      _showMsg(tr('أضف صنفاً أولاً', 'Add an item first'));
       return;
     }
     int from = (_warehouses[0]['id'] as num).toInt();
@@ -6478,7 +6480,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('تحويل بين المخازن'),
+        title: Text(tr('تحويل بين المخازن', 'Transfer between warehouses')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -6488,14 +6490,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 isExpanded: true,
                 items: whItems(),
                 onChanged: (v) => from = v!,
-                decoration: const InputDecoration(labelText: 'من مخزن'),
+                decoration: InputDecoration(labelText: tr('من مخزن', 'From warehouse')),
               ),
               DropdownButtonFormField<int>(
                 initialValue: to,
                 isExpanded: true,
                 items: whItems(),
                 onChanged: (v) => to = v!,
-                decoration: const InputDecoration(labelText: 'إلى مخزن'),
+                decoration: InputDecoration(labelText: tr('إلى مخزن', 'To warehouse')),
               ),
               DropdownButtonFormField<int>(
                 initialValue: item,
@@ -6507,34 +6509,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             overflow: TextOverflow.ellipsis)))
                     .toList(),
                 onChanged: (v) => item = v!,
-                decoration: const InputDecoration(labelText: 'الصنف'),
+                decoration: InputDecoration(labelText: tr('الصنف', 'Item')),
               ),
               TextField(
                 controller: qtyCtrl,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'الكمية'),
+                decoration: InputDecoration(labelText: tr('الكمية', 'Quantity')),
               ),
             ],
           ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء', 'Cancel'))),
           ElevatedButton(
             onPressed: () {
               final qty = _parse(qtyCtrl.text);
               if (from == to) {
-                _showMsg('اختر مخزنين مختلفين');
+                _showMsg(tr('اختر مخزنين مختلفين', 'Choose two different warehouses'));
                 return;
               }
               if (qty <= 0) {
-                _showMsg('أدخل كمية أكبر من صفر');
+                _showMsg(tr('أدخل كمية أكبر من صفر', 'Enter a quantity greater than zero'));
                 return;
               }
               final avail = _stock[_key(from, item)] ?? 0.0;
               if (qty > avail + 0.000001) {
-                _showMsg('المتاح في المخزن المصدر ${_fmt(avail)} فقط');
+                _showMsg(tr('المتاح في المخزن المصدر ${_fmt(avail)} فقط', 'Only ${_fmt(avail)} available in the source warehouse'));
                 return;
               }
               setState(() {
@@ -6552,9 +6554,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               });
               _saveData();
               Navigator.pop(ctx);
-              _showMsg('تم التحويل');
+              _showMsg(tr('تم التحويل', 'Transfer completed'));
             },
-            child: const Text('تحويل'),
+            child: Text(tr('تحويل', 'Transfer')),
           ),
         ],
       ),
@@ -6624,7 +6626,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             final item = current;
             final name = nameCtrl.text.trim();
             if (name.isEmpty) {
-              _showMsg('أدخل اسم المادة');
+              _showMsg(tr('أدخل اسم المادة', 'Enter the item name'));
               return false;
             }
             final unit =
@@ -6633,13 +6635,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             if (bar.isNotEmpty &&
                 _items.any((x) =>
                     x != item && (x['barcode'] ?? '').toString() == bar)) {
-              _showMsg('هذا الباركود مستخدم لمادة أخرى');
+              _showMsg(tr('هذا الباركود مستخدم لمادة أخرى', 'This barcode is used by another item'));
               return false;
             }
             final unit2 = unit2Ctrl.text.trim();
             final factor = _parse(factorCtrl.text);
             if (unit2.isNotEmpty && factor <= 0) {
-              _showMsg('أدخل عدد الوحدات الأساسية داخل ${unit2Ctrl.text.trim()}');
+              _showMsg(tr('أدخل عدد الوحدات الأساسية داخل ${unit2Ctrl.text.trim()}', 'Enter the number of base units inside ${unit2Ctrl.text.trim()}'));
               return false;
             }
             setState(() {
@@ -6684,7 +6686,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             final i = cur == null ? -1 : list.indexOf(cur);
             final j = i + delta;
             if (cur == null || j < 0 || j >= list.length) {
-              _showMsg(delta > 0 ? 'هذه آخر مادة' : 'هذه أول مادة');
+              _showMsg(delta > 0 ? tr('هذه آخر مادة', 'This is the last item') : tr('هذه أول مادة', 'This is the first item'));
               return;
             }
             if (!save()) return;
@@ -6693,16 +6695,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           }
 
           return FormShell(
-          title: current == null ? 'مادة جديدة' : nameCtrl.text.trim().isEmpty ? 'تعديل المادة' : nameCtrl.text.trim(),
+          title: current == null ? tr('مادة جديدة', 'New item') : nameCtrl.text.trim().isEmpty ? tr('تعديل المادة', 'Edit item') : nameCtrl.text.trim(),
           actions: [
             if (current != null) ...[
               TextButton(
                   onPressed: () => go(-1),
-                  child: const Text('السابق',
+                  child: Text(tr('السابق', 'Previous'),
                       style: TextStyle(color: Colors.white))),
               TextButton(
                   onPressed: () => go(1),
-                  child: const Text('التالي',
+                  child: Text(tr('التالي', 'Next'),
                       style: TextStyle(color: Colors.white))),
             ],
           ],
@@ -6716,10 +6718,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(6)),
                   children: [
-                    for (final o in const [
-                      ('new', 'فتح نافذة جديدة'),
-                      ('close', 'إغلاق النافذة الحالية فقط'),
-                      ('stay', 'البقاء ضمن النافذة الحالية'),
+                    for (final o in [
+                      ('new', tr('فتح نافذة جديدة', 'Open a new window')),
+                      ('close', tr('إغلاق النافذة الحالية فقط', 'Close the current window only')),
+                      ('stay', tr('البقاء ضمن النافذة الحالية', 'Stay in the current window')),
                     ])
                       SimpleDialogOption(
                         padding: const EdgeInsets.symmetric(
@@ -6742,46 +6744,46 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             }
           },
           children: [
-            FormSection(title: 'بيانات المادة', children: [
-              tfRow('اسم المادة', nameCtrl, autofocus: current == null),
+            FormSection(title: tr('بيانات المادة', 'Item details'), children: [
+              tfRow(tr('اسم المادة', 'Item name'), nameCtrl, autofocus: current == null),
               tfRow(
-                'الباركود',
+                tr('الباركود', 'Barcode'),
                 barCtrl,
-                hint: 'اختياري',
+                hint: tr('اختياري', 'Optional'),
                 suffix: IconButton(
-                  tooltip: 'مسح بالكاميرا',
+                  tooltip: tr('مسح بالكاميرا', 'Scan with camera'),
                   icon: const Icon(Icons.qr_code_scanner, color: kBlue),
                   onPressed: () async {
                     final c = await Navigator.push<String>(
                       ctx,
                       MaterialPageRoute(
-                        builder: (_) => const BarcodeScannerPage(
-                            title: 'مسح باركود المادة', single: true),
+                        builder: (_) => BarcodeScannerPage(
+                            title: tr('مسح باركود المادة', 'Scan item barcode'), single: true),
                       ),
                     );
                     if (c != null) barCtrl.text = c;
                   },
                 ),
               ),
-              tfRow('الوحدة', unitCtrl),
-              tfRow('الوحدة الثانوية', unit2Ctrl, hint: 'علبة / كرتونة (اختياري)'),
-              tfRow('تحتوي على', factorCtrl,
-                  keyboard: const TextInputType.numberWithOptions(decimal: true), hint: 'عدد الوحدات الأساسية، مثال 12'),
+              tfRow(tr('الوحدة', 'Unit'), unitCtrl),
+              tfRow(tr('الوحدة الثانوية', 'Secondary unit'), unit2Ctrl, hint: tr('علبة / كرتونة (اختياري)', 'Box / carton (optional)')),
+              tfRow(tr('تحتوي على', 'Contains'), factorCtrl,
+                  keyboard: const TextInputType.numberWithOptions(decimal: true), hint: tr('عدد الوحدات الأساسية، مثال 12', 'Number of base units, e.g. 12')),
               _groupRow(grp, (v) => grp = v),
             ]),
-            FormSection(title: 'الأسعار', children: [
-              tfRow('سعر الشراء', costCtrl, keyboard: const TextInputType.numberWithOptions(decimal: true), hint: 'متوسط التكلفة'),
-              tfRow('سعر البيع', priceCtrl, keyboard: const TextInputType.numberWithOptions(decimal: true), hint: 'قبل الضريبة'),
-              tfRow('سعر الجملة', wholeCtrl,
-                  keyboard: const TextInputType.numberWithOptions(decimal: true), hint: 'اختياري - لزبائن الجملة'),
+            FormSection(title: tr('الأسعار', 'Prices'), children: [
+              tfRow(tr('سعر الشراء', 'Purchase price'), costCtrl, keyboard: const TextInputType.numberWithOptions(decimal: true), hint: tr('متوسط التكلفة', 'Average cost')),
+              tfRow(tr('سعر البيع', 'Sale price'), priceCtrl, keyboard: const TextInputType.numberWithOptions(decimal: true), hint: tr('قبل الضريبة', 'Before tax')),
+              tfRow(tr('سعر الجملة', 'Wholesale price'), wholeCtrl,
+                  keyboard: const TextInputType.numberWithOptions(decimal: true), hint: tr('اختياري - لزبائن الجملة', 'Optional - for wholesale customers')),
             ]),
-            FormSection(title: 'المخزون والصلاحية', children: [
-              tfRow('الحد الأدنى', minCtrl, keyboard: const TextInputType.numberWithOptions(decimal: true), hint: 'للتنبيه'),
+            FormSection(title: tr('المخزون والصلاحية', 'Stock and expiry'), children: [
+              tfRow(tr('الحد الأدنى', 'Minimum'), minCtrl, keyboard: const TextInputType.numberWithOptions(decimal: true), hint: tr('للتنبيه', 'For alerts')),
               tfRow(
-                'تاريخ الصلاحية',
+                tr('تاريخ الصلاحية', 'Expiry date'),
                 expCtrl,
                 readOnly: true,
-                hint: 'اختياري',
+                hint: tr('اختياري', 'Optional'),
                 suffix: IconButton(
                   icon: const Icon(Icons.clear),
                   onPressed: () => expCtrl.clear(),
@@ -6878,11 +6880,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       {Map<String, dynamic>? invoice, String type = 'SALE'}) async {
     final dateCheck = invoice == null ? _today() : invoice['date'].toString();
     if (_closedDate.isNotEmpty && dateCheck.compareTo(_closedDate) <= 0) {
-      _showMsg('هذه الفترة مقفلة، لا يمكن إضافة أو تعديل فواتير فيها');
+      _showMsg(tr('هذه الفترة مقفلة، لا يمكن إضافة أو تعديل فواتير فيها', 'This period is closed, cannot add or edit invoices in it'));
       return;
     }
     if (_items.isEmpty) {
-      _showMsg('أضف صنفاً واحداً على الأقل من تبويب الأصناف');
+      _showMsg(tr('أضف صنفاً واحداً على الأقل من تبويب الأصناف', 'Add at least one item from the items tab'));
       return;
     }
     final excluded = [kCash, kTax, kSales, kExpenses, kInventory, kCogs];
@@ -6895,7 +6897,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (i != -1) options.add(_accounts[i]);
     }
     if (options.isEmpty) {
-      _showMsg('أضف حساب زبون أو مورد أولاً');
+      _showMsg(tr('أضف حساب زبون أو مورد أولاً', 'Add a customer or supplier account first'));
       return;
     }
 
@@ -6924,7 +6926,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {
       ok = _runStockSafe(() {
         if (invoice != null) {
-          _reverseJournalFor((invoice['id'] as num).toInt(), 'تعديل');
+          _reverseJournalFor((invoice['id'] as num).toInt(), tr('تعديل', 'Edit'));
           _applyInvoice(invoice, -1);
         }
         _applyInvoice(result, 1);
@@ -6950,19 +6952,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _saveData();
       if (doPrint) _invoicePdfSheet(result);
       final neg = _stock.values.any((q) => q < -0.000001);
-      _showMsg((invoice == null ? 'تم حفظ الفاتورة' : 'تم تعديل الفاتورة') +
+      _showMsg((invoice == null ? tr('تم حفظ الفاتورة', 'Invoice saved') : tr('تم تعديل الفاتورة', 'Invoice updated')) +
           (neg
               ? '\nتنبيه: رصيد بعض الأصناف سالب، أدخل فواتير الشراء لتصحيحه'
               : ''));
     } else {
-      _showMsg('الكمية في المخزن غير كافية، لم يتم الحفظ');
+      _showMsg(tr('الكمية في المخزن غير كافية، لم يتم الحفظ', 'Insufficient quantity in the warehouse, not saved'));
     }
   }
 
   Future<void> _deleteInvoice(Map<String, dynamic> inv) async {
     if (_closedDate.isNotEmpty &&
         inv['date'].toString().compareTo(_closedDate) <= 0) {
-      _showMsg('هذه الفترة مقفلة، لا يمكن حذف فواتير فيها');
+      _showMsg(tr('هذه الفترة مقفلة، لا يمكن حذف فواتير فيها', 'This period is closed, cannot delete invoices in it'));
       return;
     }
     if (!_can('delete')) {
@@ -6972,16 +6974,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final yes = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف الفاتورة'),
-        content: const Text(
-            'سيتم عكس أثرها على المخزون والحسابات والصندوق والضريبة. متأكد؟'),
+        title: Text(tr('حذف الفاتورة', 'Delete invoice')),
+        content: Text(
+            tr('سيتم عكس أثرها على المخزون والحسابات والصندوق والضريبة. متأكد؟', 'Its effect on stock, accounts, cash and tax will be reversed. Are you sure?')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
+              child: Text(tr('إلغاء', 'Cancel'))),
           ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('حذف')),
+              child: Text(tr('حذف', 'Delete'))),
         ],
       ),
     );
@@ -6990,14 +6992,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     setState(() {
       ok = _runStockSafe(() {
         _applyInvoice(inv, -1);
-        _reverseJournalFor((inv['id'] as num).toInt(), 'حذف');
+        _reverseJournalFor((inv['id'] as num).toInt(), tr('حذف', 'Delete'));
       });
       if (ok) _invoices.removeWhere((i) => i['id'] == inv['id']);
     });
     if (ok) {
       _saveData();
     } else {
-      _showMsg('لا يمكن الحذف: سينزل المخزون تحت الصفر');
+      _showMsg(tr('لا يمكن الحذف: سينزل المخزون تحت الصفر', 'Cannot delete: stock would go below zero'));
     }
   }
 
@@ -7007,16 +7009,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('تصفير البيانات'),
-        content: const Text(
-            'سيتم حذف كل البيانات (سندات، أصناف، فواتير...). يُنصح بأخذ نسخة احتياطية أولاً. متأكد؟'),
+        title: Text(tr('تصفير البيانات', 'Reset data')),
+        content: Text(
+            tr('سيتم حذف كل البيانات (سندات، أصناف، فواتير...). يُنصح بأخذ نسخة احتياطية أولاً. متأكد؟', 'All data (vouchers, items, invoices...) will be deleted. A backup first is recommended. Are you sure?')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
+              child: Text(tr('إلغاء', 'Cancel'))),
           ElevatedButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('حذف')),
+              child: Text(tr('حذف', 'Delete'))),
         ],
       ),
     );
@@ -7180,7 +7182,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('رصيد الصندوق  •  $today',
+              Text(tr('رصيد الصندوق  •  $today', 'Cash balance  •  $today'),
                   style: const TextStyle(color: Colors.white70, fontSize: 13)),
               const SizedBox(height: 6),
               Text(_accBalance(kCash).toStringAsFixed(2),
@@ -7191,11 +7193,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               const SizedBox(height: 14),
               Row(children: [
                 Expanded(
-                  child: _heroMini('مبيعات اليوم', salesToday),
+                  child: _heroMini(tr('مبيعات اليوم', 'Today sales'), salesToday),
                 ),
                 Container(width: 1, height: 34, color: Colors.white24),
                 Expanded(
-                  child: _heroMini('ربح اليوم', profitToday),
+                  child: _heroMini(tr('ربح اليوم', 'Today profit'), profitToday),
                 ),
               ]),
             ],
@@ -7207,10 +7209,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Row(children: [
-              quick(Icons.note_add, 'فاتورة جديدة', () => _openInvoice()),
-              quick(Icons.receipt_long, 'سند جديد', _openVoucherDialog),
-              quick(Icons.inventory_2, 'صنف جديد', () => _openItemDialog()),
-              quick(Icons.person_add, 'زبون جديد',
+              quick(Icons.note_add, tr('فاتورة جديدة', 'New invoice'), () => _openInvoice()),
+              quick(Icons.receipt_long, tr('سند جديد', 'New voucher'), _openVoucherDialog),
+              quick(Icons.inventory_2, tr('صنف جديد', 'New item'), () => _openItemDialog()),
+              quick(Icons.person_add, tr('زبون جديد', 'New customer'),
                   () => _addPartyDialog(customer: true)),
             ]),
           ),
@@ -7221,12 +7223,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('ملخص اليوم والذمم',
+              Text(tr('ملخص اليوم والذمم', 'Today and receivables summary'),
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
               TextButton.icon(
                 onPressed: _openDebts,
                 icon: const Icon(Icons.account_balance_wallet, size: 18),
-                label: const Text('تقرير الديون'),
+                label: Text(tr('تقرير الديون', 'Debts report')),
               ),
             ],
           ),
@@ -7235,17 +7237,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           spacing: 8,
           runSpacing: 4,
           children: [
-            _statCard('المشتريات', purchasesToday, Colors.orange.shade800,
+            _statCard(tr('المشتريات', 'Purchases'), purchasesToday, Colors.orange.shade800,
                 Icons.shopping_cart),
-            _statCard('ضريبة مستحقة', _accBalance(kTax),
+            _statCard(tr('ضريبة مستحقة', 'Tax due'), _accBalance(kTax),
                 Colors.purple.shade700, Icons.receipt),
-            _statCard('المقبوض', receivedToday, Colors.blue.shade700,
+            _statCard(tr('المقبوض', 'Received'), receivedToday, Colors.blue.shade700,
                 Icons.south_west),
             _statCard(
-                'المصروف', spentToday, Colors.red.shade700, Icons.north_east),
-            _statCard('مستحق على الزبائن', receivable, Colors.green.shade800,
+                tr('المصروف', 'Paid out'), spentToday, Colors.red.shade700, Icons.north_east),
+            _statCard(tr('مستحق على الزبائن', 'Owed by customers'), receivable, Colors.green.shade800,
                 Icons.people),
-            _statCard('مستحق للموردين', payable, Colors.red.shade800,
+            _statCard(tr('مستحق للموردين', 'Owed to suppliers'), payable, Colors.red.shade800,
                 Icons.local_shipping),
           ],
         ),
@@ -7258,10 +7260,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               collapsedShape: const Border(),
               leading: const Icon(Icons.notifications_active,
                   color: Colors.deepOrange),
-              title: Text('تنبيهات المخزون ($alerts)',
+              title: Text(tr('تنبيهات المخزون ($alerts)', 'Stock alerts ($alerts)'),
                   style: const TextStyle(fontWeight: FontWeight.bold)),
               subtitle: Text(
-                  '${lowItems.length} قارب على النفاد • ${expItems.length} صلاحية',
+                  tr('${lowItems.length} قارب على النفاد • ${expItems.length} صلاحية', '${lowItems.length} running low • ${expItems.length} expiring'),
                   style: const TextStyle(fontSize: 12)),
               children: [
                 for (final it in expItems)
@@ -7330,7 +7332,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   Widget _vouchersTab() {
     if (_transactions.isEmpty) {
-      return const Center(child: Text('لا توجد سندات مسجلة بعد'));
+      return Center(child: Text(tr('لا توجد سندات مسجلة بعد', 'No vouchers recorded yet')));
     }
     return ListView.builder(
       padding: const EdgeInsets.all(16),
@@ -7350,7 +7352,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         color: amt >= 0 ? Colors.green : Colors.red,
                         fontWeight: FontWeight.bold)),
                 IconButton(
-                  tooltip: 'طباعة السند',
+                  tooltip: tr('طباعة السند', 'Print voucher'),
                   icon: const Icon(Icons.print),
                   onPressed: () => _printVoucher(t),
                 ),
@@ -7362,9 +7364,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       _requirePerm('delete', () => _deleteVoucher(t));
                     }
                   },
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(value: 'edit', child: Text('تعديل')),
-                    PopupMenuItem(value: 'delete', child: Text('حذف')),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: 'edit', child: Text(tr('تعديل', 'Edit'))),
+                    PopupMenuItem(value: 'delete', child: Text(tr('حذف', 'Delete'))),
                   ],
                 ),
               ],
@@ -7438,33 +7440,33 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     TreeNode part(String label, List<Map<String, dynamic>> l) =>
         group(label, l);
 
-    final current = branch('الأصول المتداولة (قصيرة الأمد)', [
-      if (cash.isNotEmpty) part('الصناديق والبنوك', cash),
+    final current = branch(tr('الأصول المتداولة (قصيرة الأمد)', 'Current assets (short term)'), [
+      if (cash.isNotEmpty) part(tr('الصناديق والبنوك', 'Cash & banks'), cash),
       if (stock.isNotEmpty) part('المخزون', stock),
       if (custMain.isNotEmpty || cust.isNotEmpty)
-        part('الزبائن', [...custMain, ...cust]),
-      if (otherAssets.isNotEmpty) part('أصول أخرى', otherAssets),
+        part(tr('الزبائن', 'Customers'), [...custMain, ...cust]),
+      if (otherAssets.isNotEmpty) part(tr('أصول أخرى', 'Other assets'), otherAssets),
     ]);
-    final currentLiab = branch('الخصوم المتداولة (قصيرة الأمد)', [
+    final currentLiab = branch(tr('الخصوم المتداولة (قصيرة الأمد)', 'Current liabilities (short term)'), [
       if (suppMain.isNotEmpty || supp.isNotEmpty)
-        part('الموردون', [...suppMain, ...supp]),
-      if (tax.isNotEmpty) part('الضرائب', tax),
-      if (otherLiab.isNotEmpty) part('خصوم أخرى', otherLiab),
+        part(tr('الموردون', 'Suppliers'), [...suppMain, ...supp]),
+      if (tax.isNotEmpty) part(tr('الضرائب', 'Taxes'), tax),
+      if (otherLiab.isNotEmpty) part(tr('خصوم أخرى', 'Other liabilities'), otherLiab),
     ]);
-    return TreeNode('شجرة الحسابات', children: [
-      branch('الأصول', [
-        TreeNode('الأصول الثابتة (طويلة الأمد)'),
+    return TreeNode(tr('شجرة الحسابات', 'Chart of accounts'), children: [
+      branch(tr('الأصول', 'Assets'), [
+        TreeNode(tr('الأصول الثابتة (طويلة الأمد)', 'Fixed assets (long term)')),
         current,
       ]),
-      branch('الخصوم', [
-        TreeNode('الخصوم الثابتة (طويلة الأمد)'),
+      branch(tr('الخصوم', 'Liabilities'), [
+        TreeNode(tr('الخصوم الثابتة (طويلة الأمد)', 'Long-term liabilities')),
         currentLiab,
       ]),
-      part('الإيرادات', income),
+      part(tr('الإيرادات', 'Revenues'), income),
       branch('المصروفات', [
-        if (cogs.isNotEmpty) part('تكلفة البضاعة وفروق الجرد', cogs),
-        if (exp.isNotEmpty) part('مصاريف تشغيلية', exp),
-        if (rest.isNotEmpty) part('حسابات أخرى', rest),
+        if (cogs.isNotEmpty) part(tr('تكلفة البضاعة وفروق الجرد', 'Cost of goods and count differences'), cogs),
+        if (exp.isNotEmpty) part(tr('مصاريف تشغيلية', 'Operating expenses'), exp),
+        if (rest.isNotEmpty) part(tr('حسابات أخرى', 'Other accounts'), rest),
       ]),
     ]);
   }
@@ -7515,17 +7517,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Column(
       children: [
         BlueTabs(
-          items: const [
-            ('all', 'الكل'),
-            ('customer', 'الزبائن'),
-            ('supplier', 'الموردون'),
+          items: [
+            ('all', tr('الكل', 'All')),
+            ('customer', tr('الزبائن', 'Customers')),
+            ('supplier', tr('الموردون', 'Suppliers')),
             ('cash', 'الصناديق'),
             ('pl', 'المصاريف'),
           ],
           selected: _accKind,
           onChanged: (k) => setState(() => _accKind = k),
         ),
-        _searchBox(_accSearch, 'بحث في الحسابات'),
+        _searchBox(_accSearch, tr('بحث في الحسابات', 'Search accounts')),
         _groupBar(_accGroupFilter, (g) => setState(() => _accGroupFilter = g)),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
@@ -7534,7 +7536,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: OutlinedButton.icon(
                 onPressed: () => _addPartyDialog(customer: true),
                 icon: const Icon(Icons.person_add),
-                label: const Text('زبون جديد'),
+                label: Text(tr('زبون جديد', 'New customer')),
               ),
             ),
             const SizedBox(width: 8),
@@ -7542,7 +7544,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               child: OutlinedButton.icon(
                 onPressed: () => _addPartyDialog(customer: false),
                 icon: const Icon(Icons.local_shipping),
-                label: const Text('مورد جديد'),
+                label: Text(tr('مورد جديد', 'New supplier')),
               ),
             ),
           ]),
@@ -7566,7 +7568,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       '${(a['phone'] ?? '').toString().isNotEmpty ? ' • ${a['phone']}' : ''}'
                       '${_n(a['creditLimit']) > 0 ? ' • حد ${_fmt(_n(a['creditLimit']))}' : ''}'
                       '${(a['group'] ?? '').toString().isNotEmpty ? ' • مجموعة: ${a['group']}' : ''}'
-                      ' • اضغط لعرض كشف الحساب'),
+                      tr(' • اضغط لعرض كشف الحساب', ' • Tap to view the statement')),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -7580,9 +7582,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                             _requirePerm('delete', () => _deleteAccount(a));
                           }
                         },
-                        itemBuilder: (_) => const [
-                          PopupMenuItem(value: 'edit', child: Text('تعديل')),
-                          PopupMenuItem(value: 'delete', child: Text('حذف')),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(value: 'edit', child: Text(tr('تعديل', 'Edit'))),
+                          PopupMenuItem(value: 'delete', child: Text(tr('حذف', 'Delete'))),
                         ],
                       ),
                     ],
@@ -7607,7 +7609,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: OutlinedButton.icon(
                   onPressed: _openTransferDialog,
                   icon: const Icon(Icons.swap_horiz),
-                  label: const Text('تحويل بين المخازن'),
+                  label: Text(tr('تحويل بين المخازن', 'Transfer between warehouses')),
                 ),
               ),
               const SizedBox(width: 8),
@@ -7615,7 +7617,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: OutlinedButton.icon(
                   onPressed: _openMoves,
                   icon: const Icon(Icons.history),
-                  label: const Text('سجل الجرد والتحويل'),
+                  label: Text(tr('سجل الجرد والتحويل', 'Stock count and transfer log')),
                 ),
               ),
             ],
@@ -7637,19 +7639,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   leading: const Icon(Icons.warehouse),
                   title: Text(w['name'].toString(),
                       style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text('${rows.length} صنف'),
+                  subtitle: Text(tr('${rows.length} صنف', '${rows.length} items')),
                   trailing: PopupMenuButton<String>(
                     onSelected: (v) {
                       if (v == 'edit') _openWarehouseDialog(wh: w);
                       if (v == 'count') _openCount(w);
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'count', child: Text('جرد المخزن')),
-                      PopupMenuItem(value: 'edit', child: Text('تعديل الاسم')),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'count', child: Text(tr('جرد المخزن', 'Warehouse count'))),
+                      PopupMenuItem(value: 'edit', child: Text(tr('تعديل الاسم', 'Edit name'))),
                     ],
                   ),
                   children: rows.isEmpty
-                      ? [const ListTile(title: Text('المخزن فارغ'))]
+                      ? [ListTile(title: Text(tr('المخزن فارغ', 'The warehouse is empty')))]
                       : rows.map((e) {
                           final iid = int.parse(e.key.split(':')[1]);
                           return ListTile(
@@ -7680,10 +7682,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           shape:
               RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
           children: [
-            for (final o in const [
-              ('open', 'فتح بطاقة المادة'),
-              ('move', 'استعراض حركة المادة'),
-              ('del', 'حذف هذه المادة'),
+            for (final o in [
+              ('open', tr('فتح بطاقة المادة', 'Open item card')),
+              ('move', tr('استعراض حركة المادة', 'View item movement')),
+              ('del', tr('حذف هذه المادة', 'Delete this item')),
             ])
               SimpleDialogOption(
                 padding:
@@ -7716,7 +7718,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final inMoves =
         _moves.any((m) => (m['itemId'] as num?)?.toInt() == id);
     if (inInvoice || inMoves) {
-      _showMsg('لا يمكن حذف مادة عليها حركة (فواتير أو جرد/تحويل)');
+      _showMsg(tr('لا يمكن حذف مادة عليها حركة (فواتير أو جرد/تحويل)', 'Cannot delete an item with movements (invoices or count/transfer)'));
       return;
     }
     if (!mounted) return;
@@ -7725,15 +7727,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       builder: (dc) => Directionality(
         textDirection: TextDirection.rtl,
         child: AlertDialog(
-          title: const Text('حذف المادة'),
+          title: Text(tr('حذف المادة', 'Delete item')),
           content: Text('هل تريد حذف "${it['name']}"؟'),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(dc, false),
-                child: const Text('إلغاء')),
+                child: Text(tr('إلغاء', 'Cancel'))),
             TextButton(
                 onPressed: () => Navigator.pop(dc, true),
-                child: const Text('حذف',
+                child: Text(tr('حذف', 'Delete'),
                     style: TextStyle(color: Colors.red))),
           ],
         ),
@@ -7745,7 +7747,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _stock.removeWhere((k, v) => k.endsWith(':$id'));
     });
     await _saveData();
-    _showMsg('تم حذف المادة');
+    _showMsg(tr('تم حذف المادة', 'Item deleted'));
   }
 
   Widget _itemsTab() {
@@ -7760,11 +7762,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         .toList();
     return Column(
       children: [
-        _searchBox(_itemSearch, 'بحث بالاسم أو الباركود'),
+        _searchBox(_itemSearch, tr('بحث بالاسم أو الباركود', 'Search by name or barcode')),
         _groupBar(_itemGroupFilter, (g) => setState(() => _itemGroupFilter = g)),
         Expanded(
           child: list.isEmpty
-              ? const Center(child: Text('لا توجد أصناف، اضغط + لإضافة صنف'))
+              ? Center(child: Text(tr('لا توجد أصناف، اضغط + لإضافة صنف', 'No items, tap + to add an item')))
               : ListView.builder(
                   padding: const EdgeInsets.all(16),
                   itemCount: list.length,
@@ -7829,9 +7831,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                         fontWeight: FontWeight.w600)),
                               const SizedBox(height: 6),
                               Row(children: [
-                                box('الكمية الكلية', avail + sold),
-                                box('الكمية المباعة', sold),
-                                box('الكمية المتوفرة', avail,
+                                box(tr('الكمية الكلية', 'Total quantity'), avail + sold),
+                                box(tr('الكمية المباعة', 'Quantity sold'), sold),
+                                box(tr('الكمية المتوفرة', 'Quantity available'), avail,
                                     color: avail < -0.000001
                                         ? Colors.red
                                         : (low ? Colors.deepOrange : null)),
@@ -7842,7 +7844,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                                   style: const TextStyle(
                                       fontSize: 12, color: Colors.black87)),
                               if (avail < -0.000001)
-                                const Text('⚠ رصيد سالب (بيع قبل الشراء)',
+                                Text(tr('⚠ رصيد سالب (بيع قبل الشراء)', 'Negative balance (sold before purchase)'),
                                     style: TextStyle(
                                         fontSize: 12, color: Colors.red)),
                               if (_expiryText(it).isNotEmpty)
@@ -7883,15 +7885,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _invTitle() {
     switch (_invTypeFilter) {
       case 'SALE':
-        return 'فواتير المبيعات';
+        return tr('فواتير المبيعات', 'Sales invoices');
       case 'PURCHASE':
-        return 'فواتير المشتريات';
+        return tr('فواتير المشتريات', 'Purchase invoices');
       case 'SALE_RETURN':
-        return 'مرتجعات المبيعات';
+        return tr('مرتجعات المبيعات', 'Sales returns');
       case 'PURCHASE_RETURN':
-        return 'مرتجعات المشتريات';
+        return tr('مرتجعات المشتريات', 'Purchase returns');
       default:
-        return 'الفواتير';
+        return tr('الفواتير', 'Invoices');
     }
   }
 
@@ -7937,9 +7939,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return SafeArea(
       top: false,
       child: Row(children: [
-        cell('الإجمالي', tot),
-        cell(isSale ? 'المقبوض' : 'المدفوع', paid),
-        cell('المتبقي', tot - paid),
+        cell(tr('الإجمالي', 'Total'), tot),
+        cell(isSale ? tr('المقبوض', 'Received') : tr('المدفوع', 'Paid'), paid),
+        cell(tr('المتبقي', 'Remaining'), tot - paid),
       ]),
     );
   }
@@ -7958,10 +7960,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             _invTo = t;
           }),
         ),
-        _searchBox(_invSearch, 'بحث برقم الفاتورة أو الزبون أو البيان'),
+        _searchBox(_invSearch, tr('بحث برقم الفاتورة أو الزبون أو البيان', 'Search by invoice number, customer or note')),
         Expanded(
           child: list.isEmpty
-              ? const Center(child: Text('لا توجد فواتير في هذه الفترة'))
+              ? Center(child: Text(tr('لا توجد فواتير في هذه الفترة', 'No invoices in this period')))
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(0, 6, 0, 90),
                   itemCount: list.length,
@@ -7979,10 +7981,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final paid = invPaid(inv);
     final rest = total - paid;
     final payLabel = paid >= total - 0.005
-        ? 'نقداً'
+        ? tr('نقداً', 'Cash')
         : paid <= 0.005
-            ? 'آجل'
-            : 'جزئي';
+            ? tr('آجل', 'Credit')
+            : tr('جزئي', 'Partial');
     final payColor = paid >= total - 0.005
         ? Colors.green.shade700
         : paid <= 0.005
@@ -8084,9 +8086,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   border: Border.all(color: Colors.grey.shade600),
                 ),
                 child: Row(children: [
-                  amount('مبلغ الفاتورة', total),
-                  amount(isSale ? 'المبلغ المقبوض' : 'المبلغ المدفوع', paid),
-                  amount('المبلغ المتبقي', rest),
+                  amount(tr('مبلغ الفاتورة', 'Invoice amount'), total),
+                  amount(isSale ? tr('المبلغ المقبوض', 'Amount received') : tr('المبلغ المدفوع', 'Amount paid'), paid),
+                  amount(tr('المبلغ المتبقي', 'Remaining amount'), rest),
                 ]),
               ),
               if (note.isNotEmpty || (isSale && inv['profit'] != null))
@@ -8730,19 +8732,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _shopName,
       _invTitle(),
       'السندات',
-      'بطاقات المواد',
+      tr('بطاقات المواد', 'Item cards'),
       '',
-      'المخازن',
+      tr('المخازن', 'Warehouses'),
       _accKind == 'customer'
-          ? 'الزبائن'
+          ? tr('الزبائن', 'Customers')
           : _accKind == 'supplier'
-              ? 'الموردون'
+              ? tr('الموردون', 'Suppliers')
               : _accKind == 'cash'
-                  ? 'الصناديق والبنوك'
+                  ? tr('الصناديق والبنوك', 'Cash & banks')
                   : _accKind == 'pl'
-                      ? 'المصاريف والإيرادات'
-                      : 'قائمة الحسابات',
-      'لوحة اليوم والتنبيهات',
+                      ? tr('المصاريف والإيرادات', 'Expenses & revenues')
+                      : tr('قائمة الحسابات', 'Accounts list'),
+      tr('لوحة اليوم والتنبيهات', 'Today & alerts'),
     ];
     final isHome = _tabIndex == 0 && _nav == 0;
     final atRoot = _tabIndex == 0;
@@ -8830,17 +8832,17 @@ class StatementPage extends StatelessWidget {
               label: Text(voucherLabel!),
             ),
       appBar: AppBar(
-        title: Text('كشف حساب: $title'),
+        title: Text(tr('كشف حساب: $title', 'Account statement: $title')),
         centerTitle: true,
         actions: [
           if (onWhatsapp != null)
             IconButton(
-              tooltip: 'تذكير عبر واتساب',
+              tooltip: tr('تذكير عبر واتساب', 'WhatsApp reminder'),
               icon: const Icon(Icons.chat),
               onPressed: onWhatsapp,
             ),
           IconButton(
-            tooltip: 'طباعة / PDF',
+            tooltip: tr('طباعة / PDF', 'Print / PDF'),
             icon: const Icon(Icons.picture_as_pdf),
             onPressed: onPdf,
           ),
@@ -8852,7 +8854,7 @@ class StatementPage extends StatelessWidget {
             margin: const EdgeInsets.all(16),
             color: Colors.indigo.shade800,
             child: ListTile(
-              title: const Text('الرصيد الحالي',
+              title: Text(tr('الرصيد الحالي', 'Current balance'),
                   style: TextStyle(color: Colors.white70)),
               trailing: Text(balance.toStringAsFixed(2),
                   style: const TextStyle(
@@ -8863,7 +8865,7 @@ class StatementPage extends StatelessWidget {
           ),
           Expanded(
             child: rows.isEmpty
-                ? const Center(child: Text('لا توجد حركات على هذا الحساب'))
+                ? Center(child: Text(tr('لا توجد حركات على هذا الحساب', 'No movements on this account')))
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     itemCount: rows.length,
@@ -8950,7 +8952,7 @@ class _StockCountPageState extends State<StockCountPage> {
       final counted = _parse(txt);
       if (counted < 0) {
         ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('الكمية لا يمكن أن تكون سالبة')));
+            SnackBar(content: Text(tr('الكمية لا يمكن أن تكون سالبة', 'Quantity cannot be negative'))));
         return;
       }
       final diff = counted - sys;
@@ -9009,7 +9011,7 @@ class _StockCountPageState extends State<StockCountPage> {
         );
     return Scaffold(
       appBar: AppBar(
-        title: Text('جرد: ${widget.warehouseName}'),
+        title: Text(tr('جرد: ${widget.warehouseName}', 'Count: ${widget.warehouseName}')),
         centerTitle: true,
       ),
       body: Column(children: [
@@ -9018,8 +9020,8 @@ class _StockCountPageState extends State<StockCountPage> {
           child: TextField(
             controller: _search,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              hintText: 'بحث عن مادة',
+            decoration: InputDecoration(
+              hintText: tr('بحث عن مادة', 'Search for an item'),
               prefixIcon: Icon(Icons.search),
               isDense: true,
               border: OutlineInputBorder(),
@@ -9027,9 +9029,9 @@ class _StockCountPageState extends State<StockCountPage> {
           ),
         ),
         Row(children: [
-          head('المادة', flex: 5),
-          head('الكمية الفعلية', flex: 3),
-          head('الوحدة', flex: 2),
+          head(tr('المادة', 'Item'), flex: 5),
+          head(tr('الكمية الفعلية', 'Actual quantity'), flex: 3),
+          head(tr('الوحدة', 'Unit'), flex: 2),
         ]),
         Expanded(
           child: ListView.builder(
@@ -9053,7 +9055,7 @@ class _StockCountPageState extends State<StockCountPage> {
                           Text(it['name'].toString(),
                               style:
                                   const TextStyle(fontWeight: FontWeight.w600)),
-                          Text('في النظام: ${_fmt(widget.system[id] ?? 0)}',
+                          Text(tr('في النظام: ${_fmt(widget.system[id] ?? 0)}', 'In system: ${_fmt(widget.system[id] ?? 0)}'),
                               style: const TextStyle(
                                   fontSize: 11, color: Colors.black54)),
                         ],
@@ -9090,8 +9092,8 @@ class _StockCountPageState extends State<StockCountPage> {
       bottomNavigationBar: SafeArea(
         top: false,
         child: Row(children: [
-          bottomBtn('تسوية النقص', const Color(0xFFD32F2F), -1),
-          bottomBtn('تسوية الزيادة', const Color(0xFF2E9E4F), 1),
+          bottomBtn(tr('تسوية النقص', 'Settle shortage'), const Color(0xFFD32F2F), -1),
+          bottomBtn(tr('تسوية الزيادة', 'Settle surplus'), const Color(0xFF2E9E4F), 1),
         ]),
       ),
     );
@@ -9109,9 +9111,9 @@ class StockMovesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar:
-          AppBar(title: const Text('سجل الجرد والتحويل'), centerTitle: true),
+          AppBar(title: Text(tr('سجل الجرد والتحويل', 'Stock count and transfer log')), centerTitle: true),
       body: rows.isEmpty
-          ? const Center(child: Text('لا توجد عمليات بعد'))
+          ? Center(child: Text(tr('لا توجد عمليات بعد', 'No operations yet')))
           : ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: rows.length,
@@ -9379,7 +9381,7 @@ class _InvoicePageState extends State<InvoicePage> {
     if (_type == 'SALE') {
       final e = (it['expiry'] ?? '').toString();
       if (e.isNotEmpty && e.compareTo(_today()) < 0) {
-        extra = ' ⚠ منتهي الصلاحية';
+        extra = tr(' ⚠ منتهي الصلاحية', ' ⚠ Expired');
       }
     }
     setState(() {
@@ -9404,7 +9406,7 @@ class _InvoicePageState extends State<InvoicePage> {
       context,
       MaterialPageRoute(
         builder: (_) => BarcodeScannerPage(
-          title: 'مسح أصناف الفاتورة',
+          title: tr('مسح أصناف الفاتورة', 'Clear invoice items'),
           onCode: _addByBarcode,
         ),
       ),
@@ -9473,8 +9475,8 @@ class _InvoicePageState extends State<InvoicePage> {
                           autofocus: true,
                           onChanged: (_) => setD(() {}),
                           style: const TextStyle(fontSize: 14),
-                          decoration: const InputDecoration(
-                            hintText: 'بحث',
+                          decoration: InputDecoration(
+                            hintText: tr('بحث', 'Search'),
                             isDense: true,
                             prefixIcon: Icon(Icons.search, size: 18),
                             prefixIconConstraints:
@@ -9483,9 +9485,9 @@ class _InvoicePageState extends State<InvoicePage> {
                         ),
                       ),
                       if (shown.isEmpty)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.all(12),
-                          child: Text('لا توجد مواد',
+                          child: Text(tr('لا توجد مواد', 'No items'),
                               style: TextStyle(fontSize: 14)),
                         ),
                       for (var k = 0; k < shown.length; k++) ...[
@@ -9525,7 +9527,7 @@ class _InvoicePageState extends State<InvoicePage> {
 
   void _next() {
     if (_lines.isEmpty) {
-      _msg('أضف بنداً واحداً على الأقل');
+      _msg(tr('أضف بنداً واحداً على الأقل', 'Add at least one line'));
       return;
     }
     FocusScope.of(context).unfocus();
@@ -9534,7 +9536,7 @@ class _InvoicePageState extends State<InvoicePage> {
 
   Future<void> _save() async {
     if (_lines.isEmpty) {
-      _msg('أضف بنداً واحداً على الأقل');
+      _msg(tr('أضف بنداً واحداً على الأقل', 'Add at least one line'));
       return;
     }
     if (widget.closedDate.isNotEmpty &&
@@ -9545,7 +9547,7 @@ class _InvoicePageState extends State<InvoicePage> {
     final total = _total;
     final paid = _r2(_paid);
     if (paid < 0 || paid > total + 0.005) {
-      _msg('المبلغ المدفوع يجب أن يكون بين 0 والإجمالي');
+      _msg(tr('المبلغ المدفوع يجب أن يكون بين 0 والإجمالي', 'The paid amount must be between 0 and the total'));
       return;
     }
     final restAmt = _r2(total - paid);
@@ -9624,9 +9626,9 @@ class _InvoicePageState extends State<InvoicePage> {
       Padding(
         padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
         child: tfRow(
-          'المادة',
+          tr('المادة', 'Item'),
           _quickCtrl,
-          hint: 'ادخل اسم المادة',
+          hint: tr('ادخل اسم المادة', 'Enter the item name'),
           onChanged: (_) => setState(() {}),
           suffix: Row(mainAxisSize: MainAxisSize.min, children: [
             if (_quickCtrl.text.isNotEmpty)
@@ -9635,12 +9637,12 @@ class _InvoicePageState extends State<InvoicePage> {
                 onPressed: () => setState(_quickCtrl.clear),
               ),
             IconButton(
-              tooltip: 'مسح باركود بالكاميرا',
+              tooltip: tr('مسح باركود بالكاميرا', 'Scan barcode with camera'),
               icon: const Icon(Icons.qr_code_scanner, color: kBlue),
               onPressed: _scanBarcodes,
             ),
             IconButton(
-              tooltip: 'قائمة المواد',
+              tooltip: tr('قائمة المواد', 'Items list'),
               icon: const Icon(Icons.list_alt, color: kBlue),
               onPressed: _addFromPicker,
             ),
@@ -9654,10 +9656,10 @@ class _InvoicePageState extends State<InvoicePage> {
             padding: const EdgeInsets.all(10),
             children: [
               if (_lines.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.all(40),
                   child: Center(
-                      child: Text('ابحث عن مادة أو امسح الباركود لإضافتها',
+                      child: Text(tr('ابحث عن مادة أو امسح الباركود لإضافتها', 'Search for an item or scan a barcode to add it'),
                           style: TextStyle(color: Colors.black54))),
                 ),
               for (var i = 0; i < _lines.length; i++)
@@ -9688,9 +9690,9 @@ class _InvoicePageState extends State<InvoicePage> {
                     borderRadius: BorderRadius.circular(4),
                     clipBehavior: Clip.antiAlias,
                     child: matches.isEmpty
-                        ? const Padding(
+                        ? Padding(
                             padding: EdgeInsets.all(12),
-                            child: Text('لا توجد مواد',
+                            child: Text(tr('لا توجد مواد', 'No items'),
                                 style: TextStyle(fontSize: 14)),
                           )
                         : Column(
@@ -9731,11 +9733,11 @@ class _InvoicePageState extends State<InvoicePage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            Text('بنود: ${_lines.length}',
+            Text(tr('بنود: ${_lines.length}', 'Lines: ${_lines.length}'),
                 style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text('كمية: ${_fmt(qtySum)}',
+            Text(tr('كمية: ${_fmt(qtySum)}', 'Qty: ${_fmt(qtySum)}'),
                 style: const TextStyle(fontWeight: FontWeight.bold)),
-            Text('مجموع: ${_money(_subtotal)}',
+            Text(tr('مجموع: ${_money(_subtotal)}', 'Total: ${_money(_subtotal)}'),
                 style: const TextStyle(
                     fontWeight: FontWeight.bold, color: kBlueDark)),
           ],
@@ -9781,7 +9783,7 @@ class _InvoicePageState extends State<InvoicePage> {
     final bal = _n(a['balance']);
     final asset = a['type'] == 'أصول';
     final debit = asset ? bal >= 0 : bal < 0;
-    return 'الرصيد ${_money(bal.abs())} (${debit ? 'مدين / عليه' : 'دائن / له'})';
+    return 'الرصيد ${_money(bal.abs())} (${debit ? 'مدين / عليه' : tr('دائن / له', 'Credit / owed to')})';
   }
 
   String _accountName() {
@@ -9792,7 +9794,7 @@ class _InvoicePageState extends State<InvoicePage> {
   Future<void> _chooseAccount() async {
     final a = await pickFromList(
       context,
-      title: 'اختيار الحساب',
+      title: tr('اختيار الحساب', 'Select account'),
       list: widget.accounts,
       titleOf: (x) => x['name'].toString(),
       subtitleOf: (x) => x['code'].toString(),
@@ -9810,7 +9812,7 @@ class _InvoicePageState extends State<InvoicePage> {
       padding: const EdgeInsets.all(10),
       children: [
         FieldRow(
-          label: 'اسم الحساب',
+          label: tr('اسم الحساب', 'Account name'),
           child: Row(children: [
             Expanded(
               child: InkWell(
@@ -9825,7 +9827,7 @@ class _InvoicePageState extends State<InvoicePage> {
             ),
             if (widget.onAddParty != null)
               IconButton(
-                tooltip: 'إضافة زبون أو مورد',
+                tooltip: tr('إضافة زبون أو مورد', 'Add customer or supplier'),
                 icon: const Icon(Icons.person_add_alt_1, color: kBlue),
                 onPressed: () async {
                   final acc = await widget.onAddParty!(_isSaleType);
@@ -9854,15 +9856,15 @@ class _InvoicePageState extends State<InvoicePage> {
               style: const TextStyle(fontWeight: FontWeight.w600)),
         ),
         FieldRow(
-          label: 'نمط الدفع',
+          label: tr('نمط الدفع', 'Payment mode'),
           child: Row(children: [
-            _payOpt('CASH', 'نقداً'),
-            _payOpt('CREDIT', 'آجل'),
-            _payOpt('PARTIAL', 'جزئي'),
+            _payOpt('CASH', tr('نقداً', 'Cash')),
+            _payOpt('CREDIT', tr('آجل', 'Credit')),
+            _payOpt('PARTIAL', tr('جزئي', 'Partial')),
           ]),
         ),
         FieldRow(
-          label: 'المخزن',
+          label: tr('المخزن', 'Warehouse'),
           child: _noBorderDd<int>(
             value: _warehouseId,
             items: widget.warehouses
@@ -9873,22 +9875,22 @@ class _InvoicePageState extends State<InvoicePage> {
             onChanged: (v) => _warehouseId = v!,
           ),
         ),
-        _roRow('مجموع الفاتورة', _subtotal),
+        _roRow(tr('مجموع الفاتورة', 'Invoice total'), _subtotal),
         Row(children: [
           Expanded(
             flex: 3,
-            child: tfRow(_isSaleType ? 'حسم ممنوح' : 'حسم مكتسب', _discCtrl,
+            child: tfRow(_isSaleType ? tr('حسم ممنوح', 'Discount given') : tr('حسم مكتسب', 'Discount earned'), _discCtrl,
                 keyboard: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setState(() {})),
           ),
           const SizedBox(width: 6),
           Expanded(
             flex: 2,
             child: FieldRow(
-              label: 'نوعه',
+              label: tr('نوعه', 'Type'),
               child: _noBorderDd<String>(
                 value: _discType,
-                items: const [
-                  DropdownMenuItem(value: 'AMOUNT', child: Text('مبلغ')),
+                items: [
+                  DropdownMenuItem(value: 'AMOUNT', child: Text(tr('مبلغ', 'Amount'))),
                   DropdownMenuItem(value: 'PERCENT', child: Text('%')),
                 ],
                 onChanged: (v) => setState(() => _discType = v!),
@@ -9897,24 +9899,24 @@ class _InvoicePageState extends State<InvoicePage> {
           ),
         ]),
         FieldRow(
-          label: 'ضريبة ${_fmt(_rate)}%',
+          label: tr('ضريبة ${_fmt(_rate)}%', 'Tax ${_fmt(_rate)}%'),
           child: Row(children: [
-            Expanded(child: Text(_taxOn ? _money(_tax) : 'غير مطبقة')),
+            Expanded(child: Text(_taxOn ? _money(_tax) : tr('غير مطبقة', 'Not applied'))),
             Switch(value: _taxOn, onChanged: (v) => setState(() => _taxOn = v)),
           ]),
         ),
-        _roRow('صافي الفاتورة', total),
+        _roRow(tr('صافي الفاتورة', 'Net invoice'), total),
         if (_type == 'PURCHASE')
-          tfRow('تكاليف إضافية', _extraCtrl,
-              keyboard: const TextInputType.numberWithOptions(decimal: true), hint: 'شحن/جمارك: تُدفع نقداً وتُضاف لتكلفة المواد'),
+          tfRow(tr('تكاليف إضافية', 'Additional costs'), _extraCtrl,
+              keyboard: const TextInputType.numberWithOptions(decimal: true), hint: tr('شحن/جمارك: تُدفع نقداً وتُضاف لتكلفة المواد', 'Shipping/customs: paid in cash and added to item cost')),
         if (_payType == 'PARTIAL')
-          tfRow(_isSaleType ? 'المبلغ المقبوض' : 'المبلغ المدفوع', _paidCtrl,
+          tfRow(_isSaleType ? tr('المبلغ المقبوض', 'Amount received') : tr('المبلغ المدفوع', 'Amount paid'), _paidCtrl,
               keyboard: const TextInputType.numberWithOptions(decimal: true), onChanged: (_) => setState(() {}))
         else
-          _roRow(_isSaleType ? 'المبلغ المقبوض' : 'المبلغ المدفوع', paid),
-        _roRow('المبلغ المتبقي', total - paid),
+          _roRow(_isSaleType ? tr('المبلغ المقبوض', 'Amount received') : tr('المبلغ المدفوع', 'Amount paid'), paid),
+        _roRow(tr('المبلغ المتبقي', 'Remaining amount'), total - paid),
         tfRow(
-          'التاريخ',
+          tr('التاريخ', 'Date'),
           _dateCtrl,
           readOnly: true,
           suffix: const Icon(Icons.edit_calendar, color: kBlue),
@@ -9930,15 +9932,15 @@ class _InvoicePageState extends State<InvoicePage> {
             }
           },
         ),
-        tfRow('الوقت', _timeCtrl),
-        tfRow('رقم الورقة', _refCtrl),
-        tfRow('ملاحظات', _noteCtrl, maxLines: 2),
+        tfRow(tr('الوقت', 'Time'), _timeCtrl),
+        tfRow(tr('رقم الورقة', 'Paper number'), _refCtrl),
+        tfRow(tr('ملاحظات', 'Notes'), _noteCtrl, maxLines: 2),
         Container(
           color: const Color(0xFFFFF6DC),
           child: CheckboxListTile(
             dense: true,
             controlAffinity: ListTileControlAffinity.leading,
-            title: const Text('طباعة الفاتورة أيضاً'),
+            title: Text(tr('طباعة الفاتورة أيضاً', 'Also print the invoice')),
             value: _printAfter,
             onChanged: (v) => setState(() => _printAfter = v ?? false),
           ),
@@ -9963,19 +9965,19 @@ class _InvoicePageState extends State<InvoicePage> {
           centerTitle: true,
           actions: [
             PopupMenuButton<String>(
-              tooltip: 'نوع الفاتورة',
+              tooltip: tr('نوع الفاتورة', 'Invoice type'),
               onSelected: (v) => setState(() {
                 _type = v;
                 if (widget.invoice == null) {
                   _taxOn = _type == 'SALE' || _type == 'SALE_RETURN';
                 }
               }),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'SALE', child: Text('فاتورة مبيعات')),
-                PopupMenuItem(value: 'PURCHASE', child: Text('فاتورة مشتريات')),
-                PopupMenuItem(value: 'SALE_RETURN', child: Text('مرتجع مبيعات')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'SALE', child: Text(tr('فاتورة مبيعات', 'Sales invoice'))),
+                PopupMenuItem(value: 'PURCHASE', child: Text(tr('فاتورة مشتريات', 'Purchase invoice'))),
+                PopupMenuItem(value: 'SALE_RETURN', child: Text(tr('مرتجع مبيعات', 'Sales return'))),
                 PopupMenuItem(
-                    value: 'PURCHASE_RETURN', child: Text('مرتجع مشتريات')),
+                    value: 'PURCHASE_RETURN', child: Text(tr('مرتجع مشتريات', 'Purchase return'))),
               ],
             ),
           ],
@@ -10001,7 +10003,7 @@ class _InvoicePageState extends State<InvoicePage> {
                 height: 54,
                 width: double.infinity,
                 child: Center(
-                  child: Text(_step == 0 ? 'التالي' : 'حفظ وإنهاء',
+                  child: Text(_step == 0 ? tr('التالي', 'Next') : tr('حفظ وإنهاء', 'Save and finish'),
                       style: const TextStyle(
                           color: Colors.white,
                           fontSize: 17,
@@ -10179,11 +10181,11 @@ class _LineCardState extends State<_LineCard> {
         ]),
         const SizedBox(height: 6),
         Row(children: [
-          _cell('الوحدة', _unitCell()),
-          _cell('الكمية', _field(_q, _fq)),
-          _cell('السعر', _field(_p, _fp)),
+          _cell(tr('الوحدة', 'Unit'), _unitCell()),
+          _cell(tr('الكمية', 'Quantity'), _field(_q, _fq)),
+          _cell(tr('السعر', 'Price'), _field(_p, _fp)),
           _cell(
-              'المجموع',
+              tr('المجموع', 'Subtotal'),
               Text(_money(total),
                   style: const TextStyle(fontWeight: FontWeight.bold))),
         ]),
@@ -10316,7 +10318,7 @@ class ExportService {
     final theme = await _theme();
     final title = isReceipt
         ? _t('سند قبض', 'Receipt voucher')
-        : _t('سند دفع', 'Payment voucher');
+        : _t(tr('سند دفع', 'Payment voucher'), 'Payment voucher');
     doc.addPage(
       pw.Page(
         pageTheme: pw.PageTheme(
@@ -10331,11 +10333,11 @@ class ExportService {
             ..._logoWidget(60),
             _line(shopName, bold: true, size: 20),
             pw.SizedBox(height: 4),
-            _line('$title ${_t('رقم', 'No.')} $no', bold: true, size: 16),
-            _line('${_t('التاريخ', 'Date')}: $date'),
+            _line('$title ${_t(tr('رقم', 'No.'), 'No.')} $no', bold: true, size: 16),
+            _line('${_t(tr('التاريخ', 'Date'), 'Date')}: $date'),
             pw.SizedBox(height: 10),
             _table(
-              [_t('البيان', 'Details'), _t('القيمة', 'Value')],
+              [_t(tr('البيان', 'Details'), 'Details'), _t(tr('القيمة', 'Value'), 'Value')],
               [
                 [
                   isReceipt
@@ -10343,8 +10345,8 @@ class ExportService {
                       : _t('دفعنا إلى', 'Paid to'),
                   party
                 ],
-                [_t('المبلغ', 'Amount'), amount],
-                [_t('البيان', 'Note'), note],
+                [_t(tr('المبلغ', 'Amount'), 'Amount'), amount],
+                [_t(tr('البيان', 'Details'), 'Note'), note],
                 if (balanceAfter.isNotEmpty)
                   [_t('الرصيد بعد السند', 'Balance after voucher'), balanceAfter],
               ],
@@ -10462,7 +10464,7 @@ class ExportService {
       _t('اسم الصنف', 'Item'),
       _t('كمية', 'Qty'),
       _t('سعر', 'Price'),
-      _t('الإجمالي', 'Total'),
+      _t(tr('الإجمالي', 'Total'), 'Total'),
     ];
     List<T> ord<T>(List<T> l) => rtl ? l.reversed.toList() : l;
     final table = pw.Table(
@@ -10546,10 +10548,10 @@ class ExportService {
             pw.SizedBox(height: 2),
             t(title, bold: true, size: 10, a: pw.TextAlign.center),
             pw.SizedBox(height: 4),
-            info('${_t('رقم', 'No.')}: $no',
-                '${_t('التاريخ', 'Date')}: $date'),
+            info('${_t(tr('رقم', 'No.'), 'No.')}: $no',
+                '${_t(tr('التاريخ', 'Date'), 'Date')}: $date'),
             if (time.isNotEmpty || copyLabel.isNotEmpty)
-              info(copyLabel, time.isEmpty ? '' : '${_t('الوقت', 'Time')}: $time'),
+              info(copyLabel, time.isEmpty ? '' : '${_t(tr('الوقت', 'Time'), 'Time')}: $time'),
             if (cashier.isNotEmpty)
               info('${_t('كاشير', 'Cashier')}: $cashier', ''),
             pw.Container(
@@ -10557,7 +10559,7 @@ class ExportService {
               padding: const pw.EdgeInsets.all(3),
               decoration: pw.BoxDecoration(border: border),
               child: pair(
-                t('${_t('الاسم', 'Name')}: ', bold: true),
+                t('${_t(tr('الاسم', 'Name'), 'Name')}: ', bold: true),
                 t(party, a: startA, dyn: true),
                 fStart: 1,
                 fEnd: 6,
@@ -10619,10 +10621,10 @@ class ExportService {
           pw.SizedBox(height: 10),
           _table(
             [
-              _t('التاريخ', 'Date'),
-              _t('البيان', 'Details'),
+              _t(tr('التاريخ', 'Date'), 'Date'),
+              _t(tr('البيان', 'Details'), 'Details'),
               _t('الحركة', 'Movement'),
-              _t('الرصيد', 'Balance')
+              _t(tr('الرصيد', 'Balance'), 'Balance')
             ],
             rows,
             flex: {0: 1.2, 1: 3.5, 2: 1.2, 3: 1.2},
@@ -10700,7 +10702,7 @@ class ExportService {
       ex.delete(defaultName);
     }
     final bytes = ex.encode();
-    if (bytes == null) throw Exception('تعذر إنشاء ملف Excel');
+    if (bytes == null) throw Exception(tr('تعذر إنشاء ملف Excel', 'Could not create the Excel file'));
     await FileSaver.instance.saveFile(
       name: fileName,
       bytes: Uint8List.fromList(bytes),
@@ -10763,14 +10765,14 @@ class _JournalPageState extends State<JournalPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: const Text('قيد يدوي'),
+          title: Text(tr('قيد يدوي', 'Manual entry')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                     controller: descCtrl,
-                    decoration: const InputDecoration(labelText: 'البيان')),
+                    decoration: InputDecoration(labelText: tr('البيان', 'Details'))),
                 const SizedBox(height: 8),
                 ...List.generate(lines.length, (i) {
                   final l = lines[i];
@@ -10787,7 +10789,7 @@ class _JournalPageState extends State<JournalPage> {
                                     overflow: TextOverflow.ellipsis)))
                             .toList(),
                         onChanged: (v) => l['code'] = v,
-                        decoration: const InputDecoration(labelText: 'الحساب'),
+                        decoration: InputDecoration(labelText: tr('الحساب', 'Account')),
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -10795,12 +10797,12 @@ class _JournalPageState extends State<JournalPage> {
                       flex: 2,
                       child: DropdownButtonFormField<String>(
                         initialValue: l['side'].toString(),
-                        items: const [
-                          DropdownMenuItem(value: 'مدين', child: Text('مدين')),
-                          DropdownMenuItem(value: 'دائن', child: Text('دائن')),
+                        items: [
+                          DropdownMenuItem(value: 'مدين', child: Text(tr('مدين', 'Debit'))),
+                          DropdownMenuItem(value: 'دائن', child: Text(tr('دائن', 'Credit'))),
                         ],
                         onChanged: (v) => setD(() => l['side'] = v),
-                        decoration: const InputDecoration(labelText: 'الجانب'),
+                        decoration: InputDecoration(labelText: tr('الجانب', 'Side')),
                       ),
                     ),
                     const SizedBox(width: 6),
@@ -10810,7 +10812,7 @@ class _JournalPageState extends State<JournalPage> {
                         controller: l['amountCtrl'] as TextEditingController,
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
-                        decoration: const InputDecoration(labelText: 'المبلغ'),
+                        decoration: InputDecoration(labelText: tr('المبلغ', 'Amount')),
                       ),
                     ),
                     IconButton(
@@ -10828,7 +10830,7 @@ class _JournalPageState extends State<JournalPage> {
                         'amountCtrl': TextEditingController(),
                       })),
                   icon: const Icon(Icons.add),
-                  label: const Text('إضافة سطر'),
+                  label: Text(tr('إضافة سطر', 'Add line')),
                 ),
               ],
             ),
@@ -10836,7 +10838,7 @@ class _JournalPageState extends State<JournalPage> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('إلغاء')),
+                child: Text(tr('إلغاء', 'Cancel'))),
             ElevatedButton(
               onPressed: () {
                 final out = <Map<String, dynamic>>[];
@@ -10853,14 +10855,14 @@ class _JournalPageState extends State<JournalPage> {
                 final d = out.fold(0.0, (s, l) => s + _n(l['debit']));
                 final c = out.fold(0.0, (s, l) => s + _n(l['credit']));
                 if (out.length < 2 || (d - c).abs() > 0.005) {
-                  _msg('القيد غير متوازن: مجموع المدين يجب أن يساوي الدائن');
+                  _msg(tr('القيد غير متوازن: مجموع المدين يجب أن يساوي الدائن', 'The entry is unbalanced: total debit must equal total credit'));
                   return;
                 }
                 widget.onSave(descCtrl.text.trim(), out);
                 Navigator.pop(ctx);
                 setState(() {});
               },
-              child: const Text('ترحيل القيد'),
+              child: Text(tr('ترحيل القيد', 'Post entry')),
             ),
           ],
         ),
@@ -10872,11 +10874,11 @@ class _JournalPageState extends State<JournalPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('القيود اليومية (قيد مزدوج)'),
+        title: Text(tr('القيود اليومية (قيد مزدوج)', 'Daily journal (double entry)')),
         centerTitle: true,
         actions: [
           IconButton(
-            tooltip: 'ميزان المراجعة',
+            tooltip: tr('ميزان المراجعة', 'Trial balance'),
             icon: const Icon(Icons.balance),
             onPressed: () => Navigator.push(
               context,
@@ -10892,7 +10894,7 @@ class _JournalPageState extends State<JournalPage> {
         ],
       ),
       body: widget.journal.isEmpty
-          ? const Center(child: Text('لا توجد قيود بعد'))
+          ? Center(child: Text(tr('لا توجد قيود بعد', 'No entries yet')))
           : ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: widget.journal.length,
@@ -10985,7 +10987,7 @@ class TrialBalancePage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ميزان المراجعة'),
+        title: Text(tr('ميزان المراجعة', 'Trial balance')),
         centerTitle: true,
         actions: [
           IconButton(
@@ -10993,13 +10995,13 @@ class TrialBalancePage extends StatelessWidget {
             onPressed: () async {
               final all = [
                 ...rows,
-                ['الإجمالي', td.toStringAsFixed(2), tc.toStringAsFixed(2), '']
+                [tr('الإجمالي', 'Total'), td.toStringAsFixed(2), tc.toStringAsFixed(2), '']
               ];
               final bytes = await ExportService.simplePdf(
                 shopName: shopName,
-                title: 'ميزان المراجعة',
-                subtitle: balanced ? 'متوازن' : 'غير متوازن',
-                headers: const ['الحساب', 'مدين', 'دائن', 'فرق'],
+                title: tr('ميزان المراجعة', 'Trial balance'),
+                subtitle: balanced ? tr('متوازن', 'Balanced') : tr('غير متوازن', 'Unbalanced'),
+                headers: [tr('الحساب', 'Account'), tr('مدين', 'Debit'), tr('دائن', 'Credit'), tr('فرق', 'Difference')],
                 rows: all,
               );
               await ExportService.sharePdf(bytes, 'trial-balance.pdf');
@@ -11012,7 +11014,7 @@ class TrialBalancePage extends StatelessWidget {
           margin: const EdgeInsets.all(16),
           color: balanced ? Colors.green.shade700 : Colors.red.shade700,
           child: ListTile(
-            title: const Text('إجمالي المدين / إجمالي الدائن',
+            title: Text(tr('إجمالي المدين / إجمالي الدائن', 'Total debit / Total credit'),
                 style: TextStyle(color: Colors.white70)),
             trailing: Text(
                 '${td.toStringAsFixed(2)} / ${tc.toStringAsFixed(2)}',
@@ -11022,7 +11024,7 @@ class TrialBalancePage extends StatelessWidget {
         ),
         Expanded(
           child: rows.isEmpty
-              ? const Center(child: Text('لا توجد قيود لعرض الميزان'))
+              ? Center(child: Text(tr('لا توجد قيود لعرض الميزان', 'No entries to show the balance')))
               : SingleChildScrollView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: Table(
@@ -11032,22 +11034,22 @@ class TrialBalancePage extends StatelessWidget {
                       3: FlexColumnWidth(1),
                     },
                     children: [
-                      const TableRow(children: [
+                      TableRow(children: [
                         Padding(
                             padding: EdgeInsets.all(6),
-                            child: Text('الحساب',
+                            child: Text(tr('الحساب', 'Account'),
                                 style: TextStyle(fontWeight: FontWeight.bold))),
                         Padding(
                             padding: EdgeInsets.all(6),
-                            child: Text('مدين',
+                            child: Text(tr('مدين', 'Debit'),
                                 style: TextStyle(fontWeight: FontWeight.bold))),
                         Padding(
                             padding: EdgeInsets.all(6),
-                            child: Text('دائن',
+                            child: Text(tr('دائن', 'Credit'),
                                 style: TextStyle(fontWeight: FontWeight.bold))),
                         Padding(
                             padding: EdgeInsets.all(6),
-                            child: Text('فرق',
+                            child: Text(tr('فرق', 'Difference'),
                                 style: TextStyle(fontWeight: FontWeight.bold))),
                       ]),
                       ...rows.map((r) => TableRow(
@@ -11194,21 +11196,21 @@ class _IncomeStatementPageState extends State<IncomeStatementPage> {
     final net = gross + totalOther - totalExp;
 
     final rows = <List<String>>[
-      ['المبيعات (بدون الضريبة)', sales.toStringAsFixed(2)],
-      ['(-) مرتجعات المبيعات', salesRet.toStringAsFixed(2)],
-      ['صافي المبيعات', (netSales + salesDiff).toStringAsFixed(2)],
-      ['(-) تكلفة البضاعة المباعة', cogs.toStringAsFixed(2)],
-      ['مجمل الربح', gross.toStringAsFixed(2)],
+      [tr('المبيعات (بدون الضريبة)', 'Sales (excluding tax)'), sales.toStringAsFixed(2)],
+      [tr('(-) مرتجعات المبيعات', '(-) Sales returns'), salesRet.toStringAsFixed(2)],
+      [tr('صافي المبيعات', 'Net sales'), (netSales + salesDiff).toStringAsFixed(2)],
+      [tr('(-) تكلفة البضاعة المباعة', '(-) Cost of goods sold'), cogs.toStringAsFixed(2)],
+      [tr('مجمل الربح', 'Gross profit'), gross.toStringAsFixed(2)],
       for (final e in otherRevenue.entries)
         ['(+) ${nameOf[e.key] ?? e.key}', e.value.toStringAsFixed(2)],
       for (final e in expenses.entries)
         ['(-) ${nameOf[e.key] ?? e.key}', e.value.toStringAsFixed(2)],
-      ['صافي الربح / الخسارة', net.toStringAsFixed(2)],
+      [tr('صافي الربح / الخسارة', 'Net profit / loss'), net.toStringAsFixed(2)],
     ];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('قائمة الدخل (الأرباح والخسائر)'),
+        title: Text(tr('قائمة الدخل (الأرباح والخسائر)', 'Income statement (profit and loss)')),
         centerTitle: true,
         actions: [
           IconButton(
@@ -11216,11 +11218,11 @@ class _IncomeStatementPageState extends State<IncomeStatementPage> {
             onPressed: () async {
               final bytes = await ExportService.simplePdf(
                 shopName: widget.shopName,
-                title: 'قائمة الدخل',
+                title: tr('قائمة الدخل', 'Income statement'),
                 subtitle: _kind == 'all'
-                    ? 'كل الفترات'
+                    ? tr('كل الفترات', 'All periods')
                     : '${_fromCtrl.text} ← ${_toCtrl.text}',
-                headers: const ['البيان', 'القيمة'],
+                headers: [tr('البيان', 'Details'), tr('القيمة', 'Value')],
                 rows: rows,
               );
               await ExportService.sharePdf(bytes, 'income-statement.pdf');
@@ -11248,13 +11250,13 @@ class _IncomeStatementPageState extends State<IncomeStatementPage> {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: _incomeTable(
             [
-              ('المبيعات (بدون الضريبة)', sales, 0.0),
-              if (salesDiff > 0.005) ('تسويات على حساب المبيعات', salesDiff, 0.0),
+              (tr('المبيعات (بدون الضريبة)', 'Sales (excluding tax)'), sales, 0.0),
+              if (salesDiff > 0.005) (tr('تسويات على حساب المبيعات', 'Adjustments on sales account'), salesDiff, 0.0),
               for (final e in otherRevenue.entries)
                 (nameOf[e.key] ?? e.key, e.value, 0.0),
-              ('مرتجعات المبيعات', 0.0, salesRet),
+              (tr('مرتجعات المبيعات', 'Sales returns'), 0.0, salesRet),
               if (salesDiff < -0.005)
-                ('تسويات على حساب المبيعات', 0.0, -salesDiff),
+                (tr('تسويات على حساب المبيعات', 'Adjustments on sales account'), 0.0, -salesDiff),
               ('تكلفة البضاعة المباعة', 0.0, cogs),
               for (final e in expenses.entries)
                 (nameOf[e.key] ?? e.key, 0.0, e.value),
@@ -11268,11 +11270,11 @@ class _IncomeStatementPageState extends State<IncomeStatementPage> {
             child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(children: [
-                  const Text('مرجع: المشتريات خلال الفترة (بدون الضريبة)',
+                  Text(tr('مرجع: المشتريات خلال الفترة (بدون الضريبة)', 'Reference: purchases during the period (excluding tax)'),
                       style: TextStyle(fontWeight: FontWeight.bold)),
-                  _line('المشتريات', pur),
-                  _line('(-) مرتجعات المشتريات', purRet),
-                  _line('صافي المشتريات', pur - purRet, bold: true),
+                  _line(tr('المشتريات', 'Purchases'), pur),
+                  _line(tr('(-) مرتجعات المشتريات', '(-) Purchase returns'), purRet),
+                  _line(tr('صافي المشتريات', 'Net purchases'), pur - purRet, bold: true),
                 ]))),
       ]),
     );
@@ -11309,7 +11311,7 @@ class _IncomeStatementPageState extends State<IncomeStatementPage> {
     final cs = Alignment.centerRight;
     return Column(children: [
       Row(children: [
-        cell('الحساب', flex: 2, bg: head, color: const Color(0xFF0D5FB8), al: cs),
+        cell(tr('الحساب', 'Account'), flex: 2, bg: head, color: const Color(0xFF0D5FB8), al: cs),
         cell('إيرادات', bg: head, color: const Color(0xFF0D5FB8)),
         cell('خصوم', bg: head, color: const Color(0xFF0D5FB8)),
       ]),
@@ -11326,7 +11328,7 @@ class _IncomeStatementPageState extends State<IncomeStatementPage> {
           ]),
         ),
       Row(children: [
-        cell('المجموع', flex: 2, bg: total, al: cs),
+        cell(tr('المجموع', 'Subtotal'), flex: 2, bg: total, al: cs),
         cell(_money(totRev), bg: total, color: kBlue, size: 15),
         cell(_money(totDeb), bg: total, color: red, size: 15),
       ]),
@@ -11334,7 +11336,7 @@ class _IncomeStatementPageState extends State<IncomeStatementPage> {
         color: Colors.white,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
         child: Row(children: [
-          Text('صافي الأرباح',
+          Text(tr('صافي الأرباح', 'Net profit'),
               style: TextStyle(
                   color: Colors.green.shade800,
                   fontSize: 18,
@@ -11415,14 +11417,14 @@ class _PriceEditPageState extends State<PriceEditPage> {
             (it['barcode'] ?? '').toString().toLowerCase().contains(t))
         .toList();
     return FormShell(
-      title: widget.sell ? 'تعديل أسعار البيع' : 'تعديل أسعار الشراء',
+      title: widget.sell ? tr('تعديل أسعار البيع', 'Edit sale prices') : tr('تعديل أسعار الشراء', 'Edit purchase prices'),
       onSave: _save,
       children: [
         TextField(
           controller: _q,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(
-            hintText: 'ابحث عن مادة',
+          decoration: InputDecoration(
+            hintText: tr('ابحث عن مادة', 'Search for an item'),
             prefixIcon: Icon(Icons.search),
             border: OutlineInputBorder(),
             isDense: true,
@@ -11452,7 +11454,7 @@ class _PriceEditPageState extends State<PriceEditPage> {
                       keyboardType: const TextInputType.numberWithOptions(
                           decimal: true),
                       decoration: InputDecoration(
-                        labelText: widget.sell ? 'سعر المفرق' : 'سعر الشراء',
+                        labelText: widget.sell ? tr('سعر المفرق', 'Retail price') : tr('سعر الشراء', 'Purchase price'),
                         border: const OutlineInputBorder(),
                         isDense: true,
                       ),
@@ -11465,8 +11467,8 @@ class _PriceEditPageState extends State<PriceEditPage> {
                         controller: _whole[(it['id'] as num).toInt()],
                         keyboardType: const TextInputType.numberWithOptions(
                             decimal: true),
-                        decoration: const InputDecoration(
-                          labelText: 'سعر الجملة',
+                        decoration: InputDecoration(
+                          labelText: tr('سعر الجملة', 'Wholesale price'),
                           border: OutlineInputBorder(),
                           isDense: true,
                         ),
@@ -11520,7 +11522,7 @@ class _ItemMovementPageState extends State<ItemMovementPage> {
   Future<void> _pick() async {
     final it = await pickFromList(
       context,
-      title: 'اختيار المادة',
+      title: tr('اختيار المادة', 'Select item'),
       list: widget.items,
       titleOf: (i) => i['name'].toString(),
       subtitleOf: (i) => (i['barcode'] ?? '').toString(),
@@ -11556,7 +11558,7 @@ class _ItemMovementPageState extends State<ItemMovementPage> {
       if (!periodHas(_kind, _from, _to, d)) continue;
       for (final l in (m['lines'] as List)) {
         if ((l['itemId'] as num).toInt() != id) continue;
-        rows.add((d, 'جرد', 'تسوية جرد', _n(l['diff'])));
+        rows.add((d, tr('جرد', 'Count'), 'تسوية جرد', _n(l['diff'])));
       }
     }
     rows.sort((a, b) => a.$1.compareTo(b.$1));
@@ -11604,14 +11606,14 @@ class _ItemMovementPageState extends State<ItemMovementPage> {
         ),
         const SizedBox(height: 6),
         Row(children: [
-          head('التاريخ', flex: 2),
-          head('الحساب', flex: 3),
-          head('نوع الحركة', flex: 3),
-          head('الكمية', flex: 2),
+          head(tr('التاريخ', 'Date'), flex: 2),
+          head(tr('الحساب', 'Account'), flex: 3),
+          head(tr('نوع الحركة', 'Movement type'), flex: 3),
+          head(tr('الكمية', 'Quantity'), flex: 2),
         ]),
         Expanded(
           child: rows.isEmpty
-              ? const Center(child: Text('لا توجد حركات في هذه الفترة'))
+              ? Center(child: Text(tr('لا توجد حركات في هذه الفترة', 'No movements in this period')))
               : ListView.separated(
                   itemCount: rows.length,
                   separatorBuilder: (_, __) =>
@@ -11635,8 +11637,8 @@ class _ItemMovementPageState extends State<ItemMovementPage> {
             top: false,
             child: Row(children: [
               for (final e in [
-                ('إجمالي الوارد', '+${_fmt(inQ)}'),
-                ('إجمالي الصادر', '-${_fmt(outQ)}'),
+                (tr('إجمالي الوارد', 'Total inbound'), '+${_fmt(inQ)}'),
+                (tr('إجمالي الصادر', 'Total outbound'), '-${_fmt(outQ)}'),
                 ('الرصيد الحالي', _fmt(widget.stock[id] ?? 0)),
               ])
                 Expanded(
@@ -11725,7 +11727,7 @@ class _ItemsTotalsPageState extends State<ItemsTotalsPage> {
           ),
         );
     return Scaffold(
-      appBar: AppBar(title: const Text('إجمالي حركة المواد')),
+      appBar: AppBar(title: Text(tr('إجمالي حركة المواد', 'Items movement totals'))),
       body: Column(children: [
         PeriodBar(
           kind: _kind,
@@ -11739,10 +11741,10 @@ class _ItemsTotalsPageState extends State<ItemsTotalsPage> {
         ),
         const SizedBox(height: 6),
         Row(children: [
-          head('المادة', flex: 4),
-          head('وارد', flex: 2),
-          head('صادر', flex: 2),
-          head('الرصيد', flex: 2),
+          head(tr('المادة', 'Item'), flex: 4),
+          head(tr('وارد', 'Inbound'), flex: 2),
+          head(tr('صادر', 'Outbound'), flex: 2),
+          head(tr('الرصيد', 'Balance'), flex: 2),
         ]),
         Expanded(
           child: ListView.separated(
@@ -11816,8 +11818,8 @@ class _CompanyChooserPageState extends State<CompanyChooserPage> {
               child: TextField(
                 controller: c,
                 autofocus: true,
-                decoration: const InputDecoration(
-                  hintText: 'اسم الحساب',
+                decoration: InputDecoration(
+                  hintText: tr('اسم الحساب', 'Account name'),
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -11846,11 +11848,11 @@ class _CompanyChooserPageState extends State<CompanyChooserPage> {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             leading: const Icon(Icons.edit, color: kBlue),
-            title: const Text('إعادة تسمية'),
+            title: Text(tr('إعادة تسمية', 'Rename')),
             onTap: () async {
               Navigator.pop(ctx);
-              final n = await _askName('إعادة تسمية الحساب',
-                  co['name'].toString(), 'حفظ');
+              final n = await _askName(tr('إعادة تسمية الحساب', 'Rename account'),
+                  co['name'].toString(), tr('حفظ', 'Save'));
               if (n == null || n.isEmpty) return;
               await widget.onRename(id, n);
               if (mounted) setState(() {});
@@ -11858,22 +11860,22 @@ class _CompanyChooserPageState extends State<CompanyChooserPage> {
           ),
           ListTile(
             leading: const Icon(Icons.delete, color: Colors.red),
-            title: const Text('حذف الحساب وكل بياناته'),
+            title: Text(tr('حذف الحساب وكل بياناته', 'Delete account and all its data')),
             onTap: () async {
               Navigator.pop(ctx);
               final yes = await showDialog<bool>(
                 context: context,
                 builder: (c2) => AlertDialog(
-                  title: const Text('حذف الحساب'),
+                  title: Text(tr('حذف الحساب', 'Delete account')),
                   content: Text(
                       'سيتم حذف «${co['name']}» وكل فواتيره وأصنافه نهائياً. متأكد؟'),
                   actions: [
                     TextButton(
                         onPressed: () => Navigator.pop(c2, false),
-                        child: const Text('إلغاء')),
+                        child: Text(tr('إلغاء', 'Cancel'))),
                     ElevatedButton(
                         onPressed: () => Navigator.pop(c2, true),
-                        child: const Text('حذف')),
+                        child: Text(tr('حذف', 'Delete'))),
                   ],
                 ),
               );
@@ -11893,7 +11895,7 @@ class _CompanyChooserPageState extends State<CompanyChooserPage> {
       canPop: widget.canCancel,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('الشركات والحسابات'),
+          title: Text(tr('الشركات والحسابات', 'Companies and accounts')),
           automaticallyImplyLeading: widget.canCancel,
         ),
         body: ListView(
@@ -11937,7 +11939,7 @@ class _CompanyChooserPageState extends State<CompanyChooserPage> {
         ),
         floatingActionButton: FloatingActionButton(
           onPressed: () async {
-            final n = await _askName('إضافة حساب جديد', '', 'حفظ');
+            final n = await _askName(tr('إضافة حساب جديد', 'Add new account'), '', tr('حفظ', 'Save'));
             if (n == null || n.isEmpty) return;
             await widget.onAdd(n);
             if (mounted) setState(() {});
@@ -12079,29 +12081,29 @@ class _MovementSummaryPageState extends State<MovementSummaryPage> {
     final red = Colors.red.shade800;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ملخص الحركة'),
+        title: Text(tr('ملخص الحركة', 'Movement summary')),
         actions: [
           IconButton(
             icon: const Icon(Icons.picture_as_pdf),
             onPressed: () async {
               final bytes = await ExportService.simplePdf(
                 shopName: widget.shopName,
-                title: 'ملخص الحركة',
+                title: tr('ملخص الحركة', 'Movement summary'),
                 subtitle: _kind == 'all'
-                    ? 'كل الفترات'
+                    ? tr('كل الفترات', 'All periods')
                     : '${periodRange(_kind, _from, _to).$1} ← ${periodRange(_kind, _from, _to).$2}',
-                headers: const ['البيان', 'القيمة'],
+                headers: [tr('البيان', 'Details'), tr('القيمة', 'Value')],
                 rows: [
                   ['المبيعات', _money(sales)],
-                  ['مرتجع المبيعات', _money(salesRet)],
-                  ['صافي المبيعات', _money(sales - salesRet)],
-                  ['المشتريات', _money(pur)],
-                  ['مرتجع المشتريات', _money(purRet)],
-                  ['صافي المشتريات', _money(pur - purRet)],
-                  ['المقبوضات', _money(receipts)],
-                  ['المدفوعات', _money(payments)],
-                  ['صافي النقدية', _money(receipts - payments)],
-                  ['قيمة البضاعة المتوفرة', _money(widget.stockValue)],
+                  [tr('مرتجع المبيعات', 'Sales return'), _money(salesRet)],
+                  [tr('صافي المبيعات', 'Net sales'), _money(sales - salesRet)],
+                  [tr('المشتريات', 'Purchases'), _money(pur)],
+                  [tr('مرتجع المشتريات', 'Purchase return'), _money(purRet)],
+                  [tr('صافي المشتريات', 'Net purchases'), _money(pur - purRet)],
+                  [tr('المقبوضات', 'Receipts'), _money(receipts)],
+                  [tr('المدفوعات', 'Payments'), _money(payments)],
+                  [tr('صافي النقدية', 'Net cash'), _money(receipts - payments)],
+                  [tr('قيمة البضاعة المتوفرة', 'Value of available goods'), _money(widget.stockValue)],
                   ['المصاريف', _money(expenses)],
                 ],
               );
@@ -12127,37 +12129,37 @@ class _MovementSummaryPageState extends State<MovementSummaryPage> {
             Row(children: [
               _cell('المبيعات', sales, kBlue),
               _vdiv(),
-              _cell('مرتجع المبيعات', salesRet, red),
+              _cell(tr('مرتجع المبيعات', 'Sales return'), salesRet, red),
             ]),
-            _net('صافي المبيعات', sales - salesRet),
+            _net(tr('صافي المبيعات', 'Net sales'), sales - salesRet),
           ]),
           _box([
             Row(children: [
-              _cell('المشتريات', pur, kBlue),
+              _cell(tr('المشتريات', 'Purchases'), pur, kBlue),
               _vdiv(),
-              _cell('مرتجع المشتريات', purRet, red),
+              _cell(tr('مرتجع المشتريات', 'Purchase return'), purRet, red),
             ]),
-            _net('صافي المشتريات', pur - purRet),
+            _net(tr('صافي المشتريات', 'Net purchases'), pur - purRet),
           ]),
           _box([
             Row(children: [
-              _cell('المدفوعات', payments, kBlue),
+              _cell(tr('المدفوعات', 'Payments'), payments, kBlue),
               _vdiv(),
-              _cell('المقبوضات', receipts, red),
+              _cell(tr('المقبوضات', 'Receipts'), receipts, red),
             ]),
-            _net('صافي النقدية', receipts - payments),
+            _net(tr('صافي النقدية', 'Net cash'), receipts - payments),
           ]),
           _box([
             Row(children: [
-              _cell('قيمة البضاعة المتوفرة', widget.stockValue, kBlue),
+              _cell(tr('قيمة البضاعة المتوفرة', 'Value of available goods'), widget.stockValue, kBlue),
               _vdiv(),
               _cell('المصاريف', expenses, red),
             ]),
           ]),
-          const Padding(
+          Padding(
             padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
             child: Text(
-                'الأرقام شاملة الضريبة. قيمة البضاعة بالتكلفة الحالية ولا تتأثر بالفترة.',
+                tr('الأرقام شاملة الضريبة. قيمة البضاعة بالتكلفة الحالية ولا تتأثر بالفترة.', 'Figures include tax. Stock value is at current cost and is not affected by the period.'),
                 style: TextStyle(fontSize: 12, color: Colors.grey)),
           ),
         ],
@@ -12256,8 +12258,8 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
     if (rows.isEmpty) {
       return Center(
           child: Text(_onlyToday
-              ? 'لا توجد حركة ديون اليوم'
-              : (customers ? 'لا توجد ديون على الزبائن' : 'لا توجد ديون للموردين')));
+              ? tr('لا توجد حركة ديون اليوم', 'No debt movement today')
+              : (customers ? tr('لا توجد ديون على الزبائن', 'No customer debts') : tr('لا توجد ديون للموردين', 'No supplier debts'))));
     }
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -12272,7 +12274,7 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(customers ? 'إجمالي المستحق على الزبائن' : 'إجمالي المستحق للموردين',
+                    Text(customers ? tr('إجمالي المستحق على الزبائن', 'Total owed by customers') : tr('إجمالي المستحق للموردين', 'Total owed to suppliers'),
                         style: const TextStyle(fontSize: 13)),
                     Text(_f(total),
                         style: TextStyle(
@@ -12284,7 +12286,7 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    const Text('حركة اليوم', style: TextStyle(fontSize: 13)),
+                    Text(tr('حركة اليوم', 'Today movement'), style: TextStyle(fontSize: 13)),
                     Text('${totalToday >= 0 ? '+' : ''}${_f(totalToday)}',
                         style: TextStyle(
                             fontSize: 16,
@@ -12309,7 +12311,7 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
                   '${r.acc['phone']}',
                 if (r.lastDate.isNotEmpty) 'آخر حركة: ${r.lastDate}',
                 if (r.lastPay.isNotEmpty)
-                  (customers ? 'آخر تحصيل: ' : 'آخر سداد: ') + r.lastPay,
+                  (customers ? tr('آخر تحصيل: ', 'Last collection: ') : tr('آخر سداد: ', 'Last payment: ')) + r.lastPay,
                 if (r.today.abs() > 0.005)
                   'اليوم: ${r.today > 0 ? '+' : ''}${_f(r.today)}',
               ].join('\n')),
@@ -12323,7 +12325,7 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
                           fontWeight: FontWeight.bold,
                           color: color)),
                   IconButton(
-                    tooltip: 'تذكير عبر واتساب',
+                    tooltip: tr('تذكير عبر واتساب', 'WhatsApp reminder'),
                     icon: const Icon(Icons.chat, color: Color(0xFF25D366)),
                     onPressed: () => widget.onRemind(r.acc),
                   ),
@@ -12336,9 +12338,9 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
                       }
                       if (mounted) setState(() {});
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'edit', child: Text('تعديل')),
-                      PopupMenuItem(value: 'delete', child: Text('حذف')),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'edit', child: Text(tr('تعديل', 'Edit'))),
+                      PopupMenuItem(value: 'delete', child: Text(tr('حذف', 'Delete'))),
                     ],
                   ),
                 ],
@@ -12361,7 +12363,7 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
       .toList();
 
   Future<void> _excel() async {
-    const head = ['الاسم', 'الهاتف', 'الرصيد', 'حركة اليوم', 'آخر حركة', 'آخر سداد'];
+    final head = [tr('الاسم', 'Name'), tr('الهاتف', 'Phone'), tr('الرصيد', 'Balance'), tr('حركة اليوم', 'Today movement'), tr('آخر حركة', 'Last movement'), tr('آخر سداد', 'Last payment')];
     List<List<dynamic>> sheet(bool c) => [
           head,
           ..._rows(c).map((r) => [
@@ -12374,8 +12376,8 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
               ]),
         ];
     await ExportService.saveExcel('HISBA_debts_${_today()}', {
-      'ديون الزبائن': sheet(true),
-      'ديون الموردين': sheet(false),
+      tr('ديون الزبائن', 'Customer debts'): sheet(true),
+      tr('ديون الموردين', 'Supplier debts'): sheet(false),
     });
   }
 
@@ -12387,10 +12389,10 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
       child: Builder(
         builder: (ctx) => Scaffold(
           appBar: AppBar(
-            title: const Text('تقرير الديون'),
+            title: Text(tr('تقرير الديون', 'Debts report')),
             actions: [
               IconButton(
-                tooltip: 'حركة اليوم فقط',
+                tooltip: tr('حركة اليوم فقط', 'Today movement only'),
                 icon: Icon(_onlyToday ? Icons.today : Icons.calendar_view_day),
                 onPressed: () => setState(() => _onlyToday = !_onlyToday),
               ),
@@ -12401,10 +12403,10 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
                   final customers = DefaultTabController.of(ctx).index == 0;
                   ExportService.simplePdf(
                     shopName: widget.shopName,
-                    title: customers ? 'تقرير ديون الزبائن' : 'تقرير ديون الموردين',
-                    subtitle: 'بتاريخ ${_today()}',
-                    headers: const [
-                      'الاسم', 'الهاتف', 'الرصيد', 'حركة اليوم', 'آخر حركة', 'آخر سداد'
+                    title: customers ? tr('تقرير ديون الزبائن', 'Customer debts report') : tr('تقرير ديون الموردين', 'Supplier debts report'),
+                    subtitle: tr('بتاريخ ${_today()}', 'Dated ${_today()}'),
+                    headers: [
+                      tr('الاسم', 'Name'), tr('الهاتف', 'Phone'), tr('الرصيد', 'Balance'), tr('حركة اليوم', 'Today movement'), tr('آخر حركة', 'Last movement'), tr('آخر سداد', 'Last payment')
                     ],
                     rows: _exportRows(customers),
                   ).then((b) => ExportService.sharePdf(b, 'debts-${_today()}.pdf'));
@@ -12416,11 +12418,11 @@ class _DebtsReportPageState extends State<DebtsReportPage> {
                 onPressed: _excel,
               ),
             ],
-            bottom: const TabBar(
+            bottom: TabBar(
               labelColor: Colors.white,
               unselectedLabelColor: Colors.white60,
               indicatorColor: Colors.white,
-              tabs: [Tab(text: 'الزبائن'), Tab(text: 'الموردون')],
+              tabs: [Tab(text: tr('الزبائن', 'Customers')), Tab(text: tr('الموردون', 'Suppliers'))],
             ),
           ),
           body: TabBarView(children: [_list(true), _list(false)]),
@@ -12530,7 +12532,7 @@ class _ProfitChartPageState extends State<ProfitChartPage> {
         '${pd.year}-${pd.month.toString().padLeft(2, '0')}', 'prev');
     _accumulate([cur, prev], true);
     String pct(double a, double b) {
-      if (b.abs() < 0.005) return a.abs() < 0.005 ? '—' : 'جديد';
+      if (b.abs() < 0.005) return a.abs() < 0.005 ? '—' : tr('جديد', 'New');
       final v = (a - b) / b.abs() * 100;
       return '${v >= 0 ? '+' : ''}${v.toStringAsFixed(1)}%';
     }
@@ -12541,14 +12543,14 @@ class _ProfitChartPageState extends State<ProfitChartPage> {
     final sel = (_sel >= 0 && _sel < bs.length) ? bs[_sel] : null;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('لوحة الأرباح')),
+      appBar: AppBar(title: Text(tr('لوحة الأرباح', 'Profit chart'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           SegmentedButton<bool>(
-            segments: const [
-              ButtonSegment(value: false, label: Text('آخر 7 أيام')),
-              ButtonSegment(value: true, label: Text('آخر 12 شهراً')),
+            segments: [
+              ButtonSegment(value: false, label: Text(tr('آخر 7 أيام', 'Last 7 days'))),
+              ButtonSegment(value: true, label: Text(tr('آخر 12 شهراً', 'Last 12 months'))),
             ],
             selected: {_monthly},
             onSelectionChanged: (v) => setState(() {
@@ -12565,7 +12567,7 @@ class _ProfitChartPageState extends State<ProfitChartPage> {
                 children: [
                   Row(children: [
                     _legend(const Color(0xFF3949AB), 'المبيعات'),
-                    _legend(const Color(0xFF2E7D32), 'مجمل الربح'),
+                    _legend(const Color(0xFF2E7D32), tr('مجمل الربح', 'Gross profit')),
                   ]),
                   const SizedBox(height: 8),
                   SizedBox(
@@ -12627,9 +12629,9 @@ class _ProfitChartPageState extends State<ProfitChartPage> {
               ),
             )
           else
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 4),
-              child: Text('اضغط على أي عمود لعرض تفاصيله',
+              child: Text(tr('اضغط على أي عمود لعرض تفاصيله', 'Tap any column to see its details'),
                   style: TextStyle(fontSize: 12, color: Colors.black54)),
             ),
           Card(
@@ -12638,11 +12640,11 @@ class _ProfitChartPageState extends State<ProfitChartPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_monthly ? 'إجمالي آخر 12 شهراً' : 'إجمالي آخر 7 أيام',
+                  Text(_monthly ? tr('إجمالي آخر 12 شهراً', 'Total last 12 months') : tr('إجمالي آخر 7 أيام', 'Total last 7 days'),
                       style: const TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
-                  Text('المبيعات: ${totalSales.toStringAsFixed(2)}'),
-                  Text('مجمل الربح: ${totalProfit.toStringAsFixed(2)}'),
+                  Text(tr('المبيعات: ${totalSales.toStringAsFixed(2)}', 'Sales: ${totalSales.toStringAsFixed(2)}')),
+                  Text(tr('مجمل الربح: ${totalProfit.toStringAsFixed(2)}', 'Gross profit: ${totalProfit.toStringAsFixed(2)}')),
                 ],
               ),
             ),
@@ -12653,13 +12655,13 @@ class _ProfitChartPageState extends State<ProfitChartPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('الشهر الحالي مقابل السابق',
+                  Text(tr('الشهر الحالي مقابل السابق', 'Current month vs previous'),
                       style: TextStyle(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('المبيعات'),
+                      Text(tr('المبيعات', 'Sales')),
                       Text(
                           '${cur.sales.toStringAsFixed(2)}  (${pct(cur.sales, prev.sales)})',
                           style: TextStyle(
@@ -12667,13 +12669,13 @@ class _ProfitChartPageState extends State<ProfitChartPage> {
                               fontWeight: FontWeight.bold)),
                     ],
                   ),
-                  Text('الشهر السابق: ${prev.sales.toStringAsFixed(2)}',
+                  Text(tr('الشهر السابق: ${prev.sales.toStringAsFixed(2)}', 'Previous month: ${prev.sales.toStringAsFixed(2)}'),
                       style: const TextStyle(fontSize: 12, color: Colors.black54)),
                   const Divider(),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('مجمل الربح'),
+                      Text(tr('مجمل الربح', 'Gross profit')),
                       Text(
                           '${cur.profit.toStringAsFixed(2)}  (${pct(cur.profit, prev.profit)})',
                           style: TextStyle(
@@ -12681,7 +12683,7 @@ class _ProfitChartPageState extends State<ProfitChartPage> {
                               fontWeight: FontWeight.bold)),
                     ],
                   ),
-                  Text('الشهر السابق: ${prev.profit.toStringAsFixed(2)}',
+                  Text(tr('الشهر السابق: ${prev.profit.toStringAsFixed(2)}', 'Previous month: ${prev.profit.toStringAsFixed(2)}'),
                       style: const TextStyle(fontSize: 12, color: Colors.black54)),
                 ],
               ),
@@ -12774,7 +12776,7 @@ class _GroupsReportPageState extends State<GroupsReportPage> {
   List<_GroupRow> _rows() {
     final m = <String, _GroupRow>{
       for (final g in widget.groups) g: _GroupRow(g),
-      '': _GroupRow('بدون مجموعة'),
+      '': _GroupRow(tr('بدون مجموعة', 'No group')),
     };
     String gOf(Map<String, dynamic> x) {
       final g = (x['group'] ?? '').toString();
@@ -12844,7 +12846,7 @@ class _GroupsReportPageState extends State<GroupsReportPage> {
   Widget build(BuildContext context) {
     final rows = _rows();
     return Scaffold(
-      appBar: AppBar(title: const Text('تقرير المجموعات')),
+      appBar: AppBar(title: Text(tr('تقرير المجموعات', 'Groups report'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -12854,7 +12856,7 @@ class _GroupsReportPageState extends State<GroupsReportPage> {
                 child: OutlinedButton.icon(
                   onPressed: () => _pick(true),
                   icon: const Icon(Icons.date_range),
-                  label: Text('من $_from'),
+                  label: Text(tr('من $_from', 'From $_from')),
                 ),
               ),
               const SizedBox(width: 8),
@@ -12862,22 +12864,22 @@ class _GroupsReportPageState extends State<GroupsReportPage> {
                 child: OutlinedButton.icon(
                   onPressed: () => _pick(false),
                   icon: const Icon(Icons.date_range),
-                  label: Text('إلى $_to'),
+                  label: Text(tr('إلى $_to', 'To $_to')),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          const Text(
-              'المبيعات والأرباح للفترة المحددة (صافي بعد المرتجعات وقبل الضريبة)، أما الأرصدة والمخزون فحالية.',
+          Text(
+              tr('المبيعات والأرباح للفترة المحددة (صافي بعد المرتجعات وقبل الضريبة)، أما الأرصدة والمخزون فحالية.', 'Sales and profit for the selected period (net of returns, before tax); balances and stock are current.'),
               style: TextStyle(fontSize: 12, color: Colors.grey)),
           const SizedBox(height: 8),
           if (widget.groups.isEmpty)
-            const Card(
+            Card(
               child: Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                    'لم تنشئ مجموعات بعد. من المزيد ← إدارة المجموعات أنشئ مجموعات ثم اربط بها الزبائن والأصناف.'),
+                    tr('لم تنشئ مجموعات بعد. من المزيد ← إدارة المجموعات أنشئ مجموعات ثم اربط بها الزبائن والأصناف.', 'You have not created groups yet. From More, manage groups, create groups then link customers and items to them.')),
               ),
             ),
           for (final r in rows)
@@ -12891,19 +12893,19 @@ class _GroupsReportPageState extends State<GroupsReportPage> {
                         style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold)),
                     const Divider(),
-                    _kv('عدد الزبائن', '${r.customers}'),
-                    _kv('ذمم الزبائن (مدين)', _fmt(r.receivable),
+                    _kv(tr('عدد الزبائن', 'Number of customers'), '${r.customers}'),
+                    _kv(tr('ذمم الزبائن (مدين)', 'Customer receivables (debit)'), _fmt(r.receivable),
                         color: Colors.red.shade700),
-                    _kv('مبيعات زبائن المجموعة', _fmt(r.custSales)),
+                    _kv(tr('مبيعات زبائن المجموعة', 'Group customers sales'), _fmt(r.custSales)),
                     const Divider(),
-                    _kv('عدد الموردين', '${r.suppliers}'),
-                    _kv('المستحق للموردين', _fmt(r.payable),
+                    _kv(tr('عدد الموردين', 'Number of suppliers'), '${r.suppliers}'),
+                    _kv(tr('المستحق للموردين', 'Owed to suppliers'), _fmt(r.payable),
                         color: Colors.orange.shade800),
                     const Divider(),
-                    _kv('عدد الأصناف', '${r.items}'),
-                    _kv('قيمة المخزون (بالتكلفة)', _fmt(r.stockValue)),
-                    _kv('مبيعات أصناف المجموعة', _fmt(r.itemSales)),
-                    _kv('ربح أصناف المجموعة', _fmt(r.itemProfit),
+                    _kv(tr('عدد الأصناف', 'Number of items'), '${r.items}'),
+                    _kv(tr('قيمة المخزون (بالتكلفة)', 'Stock value (at cost)'), _fmt(r.stockValue)),
+                    _kv(tr('مبيعات أصناف المجموعة', 'Group items sales'), _fmt(r.itemSales)),
+                    _kv(tr('ربح أصناف المجموعة', 'Group items profit'), _fmt(r.itemProfit),
                         color: r.itemProfit >= 0
                             ? Colors.green.shade700
                             : Colors.red.shade700),
@@ -13001,7 +13003,7 @@ class _ProfitabilityPageState extends State<ProfitabilityPage> {
   String _f(double v) => v.toStringAsFixed(2);
 
   Widget _list(List<_ProfitRow> rows, bool items) {
-    if (rows.isEmpty) return const Center(child: Text('لا توجد مبيعات في هذه الفترة'));
+    if (rows.isEmpty) return Center(child: Text(tr('لا توجد مبيعات في هذه الفترة', 'No sales in this period')));
     final ts = rows.fold(0.0, (t, r) => t + r.sales);
     final tp = rows.fold(0.0, (t, r) => t + r.profit);
     return ListView(
@@ -13014,8 +13016,8 @@ class _ProfitabilityPageState extends State<ProfitabilityPage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('المبيعات: ${_f(ts)}'),
-                Text('الربح: ${_f(tp)}',
+                Text(tr('المبيعات: ${_f(ts)}', 'Sales: ${_f(ts)}')),
+                Text(tr('الربح: ${_f(tp)}', 'Profit: ${_f(tp)}'),
                     style: TextStyle(
                         fontWeight: FontWeight.bold,
                         color: tp >= 0
@@ -13049,9 +13051,9 @@ class _ProfitabilityPageState extends State<ProfitabilityPage> {
             ),
           ),
         if (items)
-          const Padding(
+          Padding(
             padding: EdgeInsets.all(8),
-            child: Text('ربح الأصناف قبل الخصم على مستوى الفاتورة.',
+            child: Text(tr('ربح الأصناف قبل الخصم على مستوى الفاتورة.', 'Item profit before invoice-level discount.'),
                 style: TextStyle(fontSize: 11, color: Colors.black54)),
           ),
       ],
@@ -13076,7 +13078,7 @@ class _ProfitabilityPageState extends State<ProfitabilityPage> {
       child: Builder(
         builder: (ctx) => Scaffold(
           appBar: AppBar(
-            title: const Text('تقرير الربحية'),
+            title: Text(tr('تقرير الربحية', 'Profitability report')),
             actions: [
               IconButton(
                 tooltip: 'PDF',
@@ -13085,15 +13087,15 @@ class _ProfitabilityPageState extends State<ProfitabilityPage> {
                   final items = DefaultTabController.of(ctx).index == 0;
                   ExportService.simplePdf(
                     shopName: widget.shopName,
-                    title: items ? 'ربحية الأصناف' : 'ربحية الزبائن',
+                    title: items ? tr('ربحية الأصناف', 'Item profitability') : tr('ربحية الزبائن', 'Customer profitability'),
                     subtitle: '${_from.text} ← ${_to.text}',
                     headers: [
-                      items ? 'الصنف' : 'الزبون',
-                      if (items) 'الكمية',
+                      items ? tr('الصنف', 'Item') : tr('الزبون', 'Customer'),
+                      if (items) tr('الكمية', 'Quantity'),
                       'المبيعات',
-                      'التكلفة',
-                      'الربح',
-                      'الهامش'
+                      tr('التكلفة', 'Cost'),
+                      tr('الربح', 'Profit'),
+                      tr('الهامش', 'Margin')
                     ],
                     rows: _exp(items ? _byItem() : _byCustomer(), items),
                   ).then((b) => ExportService.sharePdf(b, 'profitability.pdf'));
@@ -13105,12 +13107,12 @@ class _ProfitabilityPageState extends State<ProfitabilityPage> {
                 onPressed: () {
                   List<List<dynamic>> sheet(List<_ProfitRow> r, bool items) => [
                         [
-                          items ? 'الصنف' : 'الزبون',
-                          if (items) 'الكمية',
+                          items ? tr('الصنف', 'Item') : tr('الزبون', 'Customer'),
+                          if (items) tr('الكمية', 'Quantity'),
                           'المبيعات',
-                          'التكلفة',
-                          'الربح',
-                          'الهامش %'
+                          tr('التكلفة', 'Cost'),
+                          tr('الربح', 'Profit'),
+                          tr('الهامش %', 'Margin %')
                         ],
                         ...r.map((x) => [
                               x.name,
@@ -13122,17 +13124,17 @@ class _ProfitabilityPageState extends State<ProfitabilityPage> {
                             ]),
                       ];
                   ExportService.saveExcel('HISBA_profitability', {
-                    'ربحية الأصناف': sheet(_byItem(), true),
-                    'ربحية الزبائن': sheet(_byCustomer(), false),
+                    tr('ربحية الأصناف', 'Item profitability'): sheet(_byItem(), true),
+                    tr('ربحية الزبائن', 'Customer profitability'): sheet(_byCustomer(), false),
                   });
                 },
               ),
             ],
-            bottom: const TabBar(
+            bottom: TabBar(
               labelColor: Colors.white,
               unselectedLabelColor: Colors.white60,
               indicatorColor: Colors.white,
-              tabs: [Tab(text: 'الأصناف'), Tab(text: 'الزبائن')],
+              tabs: [Tab(text: tr('الأصناف', 'Items')), Tab(text: tr('الزبائن', 'Customers'))],
             ),
           ),
           body: Column(
@@ -13143,8 +13145,8 @@ class _ProfitabilityPageState extends State<ProfitabilityPage> {
                   Expanded(
                     child: TextField(
                       controller: _from,
-                      decoration: const InputDecoration(
-                          labelText: 'من (YYYY-MM-DD)', isDense: true),
+                      decoration: InputDecoration(
+                          labelText: tr('من (YYYY-MM-DD)', 'From (YYYY-MM-DD)'), isDense: true),
                       onChanged: (_) => setState(() {}),
                     ),
                   ),
@@ -13152,8 +13154,8 @@ class _ProfitabilityPageState extends State<ProfitabilityPage> {
                   Expanded(
                     child: TextField(
                       controller: _to,
-                      decoration: const InputDecoration(
-                          labelText: 'إلى (YYYY-MM-DD)', isDense: true),
+                      decoration: InputDecoration(
+                          labelText: tr('إلى (YYYY-MM-DD)', 'To (YYYY-MM-DD)'), isDense: true),
                       onChanged: (_) => setState(() {}),
                     ),
                   ),
@@ -13230,7 +13232,7 @@ class _BalanceSheetPageState extends State<BalanceSheetPage> {
             const Divider(),
             for (final r in rows) _row(r[0] as String, r[1] as double),
             const Divider(),
-            _row('الإجمالي', total, bold: true),
+            _row(tr('الإجمالي', 'Total'), total, bold: true),
           ],
         ),
       ),
@@ -13282,7 +13284,7 @@ class _BalanceSheetPageState extends State<BalanceSheetPage> {
       }
     });
     final profit = rev - exp;
-    equity.add(['صافي الأرباح المتراكمة', profit]);
+    equity.add([tr('صافي الأرباح المتراكمة', 'Accumulated net profit'), profit]);
     final tA = assets.fold(0.0, (t, r) => t + (r[1] as double));
     final tL = liabs.fold(0.0, (t, r) => t + (r[1] as double));
     final tE = equity.fold(0.0, (t, r) => t + (r[1] as double));
@@ -13290,30 +13292,30 @@ class _BalanceSheetPageState extends State<BalanceSheetPage> {
     final ok = diff.abs() < 0.01;
 
     List<List<String>> pdfRows() => [
-          ['الأصول', ''],
+          [tr('الأصول', 'Assets'), ''],
           ...assets.map((r) => [r[0] as String, _f(r[1] as double)]),
-          ['إجمالي الأصول', _f(tA)],
-          ['الخصوم', ''],
+          [tr('إجمالي الأصول', 'Total assets'), _f(tA)],
+          [tr('الخصوم', 'Liabilities'), ''],
           ...liabs.map((r) => [r[0] as String, _f(r[1] as double)]),
-          ['إجمالي الخصوم', _f(tL)],
-          ['حقوق الملكية', ''],
+          [tr('إجمالي الخصوم', 'Total liabilities'), _f(tL)],
+          [tr('حقوق الملكية', 'Owner equity'), ''],
           ...equity.map((r) => [r[0] as String, _f(r[1] as double)]),
-          ['إجمالي حقوق الملكية', _f(tE)],
-          ['الخصوم + حقوق الملكية', _f(tL + tE)],
+          [tr('إجمالي حقوق الملكية', 'Total owner equity'), _f(tE)],
+          [tr('الخصوم + حقوق الملكية', 'Liabilities + owner equity'), _f(tL + tE)],
         ];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الميزانية العمومية'),
+        title: Text(tr('الميزانية العمومية', 'Balance sheet')),
         actions: [
           IconButton(
             tooltip: 'PDF',
             icon: const Icon(Icons.picture_as_pdf),
             onPressed: () => ExportService.simplePdf(
               shopName: widget.shopName,
-              title: 'الميزانية العمومية',
-              subtitle: 'كما في ${_asOf.text}',
-              headers: const ['البند', 'القيمة'],
+              title: tr('الميزانية العمومية', 'Balance sheet'),
+              subtitle: tr('كما في ${_asOf.text}', 'As of ${_asOf.text}'),
+              headers: [tr('البند', 'Item'), tr('القيمة', 'Value')],
               rows: pdfRows(),
             ).then((b) => ExportService.sharePdf(b, 'balance-sheet.pdf')),
           ),
@@ -13324,14 +13326,14 @@ class _BalanceSheetPageState extends State<BalanceSheetPage> {
         children: [
           TextField(
             controller: _asOf,
-            decoration: const InputDecoration(
-                labelText: 'كما في تاريخ (YYYY-MM-DD)', isDense: true),
+            decoration: InputDecoration(
+                labelText: tr('كما في تاريخ (YYYY-MM-DD)', 'As of date (YYYY-MM-DD)'), isDense: true),
             onChanged: (_) => setState(() {}),
           ),
           const SizedBox(height: 8),
-          _section('الأصول', assets, tA),
-          _section('الخصوم', liabs, tL),
-          _section('حقوق الملكية', equity, tE),
+          _section(tr('الأصول', 'Assets'), assets, tA),
+          _section(tr('الخصوم', 'Liabilities'), liabs, tL),
+          _section(tr('حقوق الملكية', 'Owner equity'), equity, tE),
           Card(
             color: ok ? Colors.green.shade50 : Colors.red.shade50,
             child: Padding(
@@ -13339,11 +13341,11 @@ class _BalanceSheetPageState extends State<BalanceSheetPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _row('الأصول', tA, bold: true),
-                  _row('الخصوم + حقوق الملكية', tL + tE, bold: true),
+                  _row(tr('الأصول', 'Assets'), tA, bold: true),
+                  _row(tr('الخصوم + حقوق الملكية', 'Liabilities + owner equity'), tL + tE, bold: true),
                   const SizedBox(height: 4),
                   Text(ok
-                      ? 'الميزانية متوازنة ✓'
+                      ? tr('الميزانية متوازنة ✓', 'The balance sheet is balanced ✓')
                       : 'فرق ${_f(diff)} — جرّب «إعادة بناء القيود والأرصدة»'),
                 ],
               ),
@@ -13414,7 +13416,7 @@ class _DailyClosePageState extends State<DailyClosePage> {
     final counted = _parse(_counted.text);
     final diff = counted - widget.expected;
     return Scaffold(
-      appBar: AppBar(title: const Text('إغلاق اليوم')),
+      appBar: AppBar(title: Text(tr('إغلاق اليوم', 'Close the day'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -13423,11 +13425,11 @@ class _DailyClosePageState extends State<DailyClosePage> {
               padding: const EdgeInsets.all(14),
               child: Column(
                 children: [
-                  _row('رصيد أول اليوم', widget.opening),
-                  _row('(+) المقبوضات النقدية', widget.cashIn),
-                  _row('(-) المدفوعات النقدية', widget.cashOut),
+                  _row(tr('رصيد أول اليوم', 'Opening balance of the day'), widget.opening),
+                  _row(tr('(+) المقبوضات النقدية', '(+) Cash receipts'), widget.cashIn),
+                  _row(tr('(-) المدفوعات النقدية', '(-) Cash payments'), widget.cashOut),
                   const Divider(),
-                  _row('الرصيد المتوقع في الصندوق', widget.expected, bold: true),
+                  _row(tr('الرصيد المتوقع في الصندوق', 'Expected cash balance'), widget.expected, bold: true),
                 ],
               ),
             ),
@@ -13436,8 +13438,8 @@ class _DailyClosePageState extends State<DailyClosePage> {
           TextField(
             controller: _counted,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'النقد الفعلي الموجود في الصندوق',
+            decoration: InputDecoration(
+              labelText: tr('النقد الفعلي الموجود في الصندوق', 'Actual cash in the cash box'),
               border: OutlineInputBorder(),
             ),
             onChanged: (_) => setState(() {}),
@@ -13454,7 +13456,7 @@ class _DailyClosePageState extends State<DailyClosePage> {
                 padding: const EdgeInsets.all(14),
                 child: Text(
                   diff.abs() < 0.005
-                      ? 'الصندوق مطابق ✓'
+                      ? tr('الصندوق مطابق ✓', 'Cash matches ✓')
                       : diff < 0
                           ? 'عجز ${_f(-diff)} — سيُسجَّل كمصروف (عجز الصندوق)'
                           : 'زيادة ${_f(diff)} — ستُسجَّل في حساب عجز وزيادة الصندوق',
@@ -13464,7 +13466,7 @@ class _DailyClosePageState extends State<DailyClosePage> {
             ),
           TextField(
             controller: _note,
-            decoration: const InputDecoration(labelText: 'ملاحظة (اختياري)'),
+            decoration: InputDecoration(labelText: tr('ملاحظة (اختياري)', 'Note (optional)')),
           ),
           const SizedBox(height: 12),
           ElevatedButton.icon(
@@ -13475,11 +13477,11 @@ class _DailyClosePageState extends State<DailyClosePage> {
                     if (ok && context.mounted) Navigator.pop(context);
                   },
             icon: const Icon(Icons.lock_clock),
-            label: const Text('إغلاق اليوم وتسجيل الفرق'),
+            label: Text(tr('إغلاق اليوم وتسجيل الفرق', 'Close the day and record the difference')),
           ),
           const SizedBox(height: 20),
           if (widget.closings.isNotEmpty)
-            const Text('سجل الإغلاقات',
+            Text(tr('سجل الإغلاقات', 'Closing log'),
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           for (final c in widget.closings.take(30))
             Card(
@@ -13491,7 +13493,7 @@ class _DailyClosePageState extends State<DailyClosePage> {
                     '${(c['note'] ?? '').toString().isNotEmpty ? '\n${c['note']}' : ''}'),
                 trailing: Text(
                   _n(c['diff']).abs() < 0.005
-                      ? 'مطابق'
+                      ? tr('مطابق', 'Matches')
                       : (_n(c['diff']) > 0 ? '+' : '') + _f(_n(c['diff'])),
                   style: TextStyle(
                       fontWeight: FontWeight.bold,
@@ -13581,7 +13583,7 @@ class AgingPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('أعمار ديون الزبائن'),
+        title: Text(tr('أعمار ديون الزبائن', 'Customer debt aging')),
         centerTitle: true,
         actions: [
           IconButton(
@@ -13590,22 +13592,22 @@ class AgingPage extends StatelessWidget {
               final all = [
                 ...rows,
                 [
-                  'الإجمالي',
+                  tr('الإجمالي', 'Total'),
                   ...g.map((v) => v.toStringAsFixed(2)),
                   gt.toStringAsFixed(2),
                 ]
               ];
               final bytes = await ExportService.simplePdf(
                 shopName: shopName,
-                title: 'أعمار ديون الزبائن',
-                subtitle: 'الإجمالي: ${gt.toStringAsFixed(2)}',
-                headers: const [
-                  'الزبون',
+                title: tr('أعمار ديون الزبائن', 'Customer debt aging'),
+                subtitle: tr('الإجمالي: ${gt.toStringAsFixed(2)}', 'Total: ${gt.toStringAsFixed(2)}'),
+                headers: [
+                  tr('الزبون', 'Customer'),
                   '0-30',
                   '31-60',
                   '61-90',
                   '+90',
-                  'الإجمالي'
+                  tr('الإجمالي', 'Total')
                 ],
                 rows: all,
               );
@@ -13615,25 +13617,25 @@ class AgingPage extends StatelessWidget {
         ],
       ),
       body: rows.isEmpty
-          ? const Center(child: Text('لا توجد ديون مستحقة على الزبائن'))
+          ? Center(child: Text(tr('لا توجد ديون مستحقة على الزبائن', 'No outstanding customer debts')))
           : ListView(padding: const EdgeInsets.all(16), children: [
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: DataTable(
                   border: TableBorder.all(color: Colors.grey.shade400),
-                  columns: const [
-                    DataColumn(label: Text('الزبون')),
+                  columns: [
+                    DataColumn(label: Text(tr('الزبون', 'Customer'))),
                     DataColumn(label: Text('0-30')),
                     DataColumn(label: Text('31-60')),
                     DataColumn(label: Text('61-90')),
                     DataColumn(label: Text('+90')),
-                    DataColumn(label: Text('الإجمالي')),
+                    DataColumn(label: Text(tr('الإجمالي', 'Total'))),
                   ],
                   rows: [
                     ...rows.map((r) => DataRow(
                         cells: r.map((c) => DataCell(Text(c))).toList())),
                     DataRow(cells: [
-                      const DataCell(Text('الإجمالي',
+                      DataCell(Text(tr('الإجمالي', 'Total'),
                           style: TextStyle(fontWeight: FontWeight.bold))),
                       ...g.map((v) => DataCell(Text(v.toStringAsFixed(2)))),
                       DataCell(Text(gt.toStringAsFixed(2),
@@ -13643,7 +13645,7 @@ class AgingPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text('تُحتسب الفئات حسب عمر الفاتورة بالأيام من تاريخها.',
+              Text(tr('تُحتسب الفئات حسب عمر الفاتورة بالأيام من تاريخها.', 'Buckets are calculated by invoice age in days from its date.'),
                   style: TextStyle(fontSize: 12, color: Colors.grey)),
             ]),
     );
@@ -13676,38 +13678,38 @@ class _UsersPageState extends State<UsersPage> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('مستخدم جديد'),
+        title: Text(tr('مستخدم جديد', 'New user')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
               controller: uCtrl,
-              decoration: const InputDecoration(labelText: 'اسم المستخدم')),
+              decoration: InputDecoration(labelText: tr('اسم المستخدم', 'Username'))),
           TextField(
               controller: pCtrl,
-              decoration: const InputDecoration(labelText: 'كلمة المرور')),
+              decoration: InputDecoration(labelText: tr('كلمة المرور', 'Password'))),
           DropdownButtonFormField<String>(
             initialValue: role,
             items: const ['مدير', 'محاسب', 'كاشير']
                 .map((e) => DropdownMenuItem(value: e, child: Text(e)))
                 .toList(),
             onChanged: (v) => role = v!,
-            decoration: const InputDecoration(labelText: 'الدور / الصلاحية'),
+            decoration: InputDecoration(labelText: tr('الدور / الصلاحية', 'Role / permission')),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'مدير: كل شيء | محاسب: بدون حذف/تصفير/مستخدمين/إقفال | كاشير: فواتير وسندات وعرض فقط',
+          Text(
+            tr('مدير: كل شيء | محاسب: بدون حذف/تصفير/مستخدمين/إقفال | كاشير: فواتير وسندات وعرض فقط', 'Admin: everything | Accountant: no delete/reset/users/closing | Cashier: invoices, vouchers and viewing only'),
             style: TextStyle(fontSize: 11, color: Colors.grey),
           ),
         ]),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+              onPressed: () => Navigator.pop(ctx), child: Text(tr('إلغاء', 'Cancel'))),
           ElevatedButton(
             onPressed: () {
               final u = uCtrl.text.trim();
               if (u.isEmpty || pCtrl.text.isEmpty) return;
               if (widget.users.any((x) => x['username'] == u)) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('اسم المستخدم موجود')));
+                    SnackBar(content: Text(tr('اسم المستخدم موجود', 'Username already exists'))));
                 return;
               }
               widget.onChanged([
@@ -13717,7 +13719,7 @@ class _UsersPageState extends State<UsersPage> {
               Navigator.pop(ctx);
               setState(() {});
             },
-            child: const Text('إضافة'),
+            child: Text(tr('إضافة', 'Add')),
           ),
         ],
       ),
@@ -13728,7 +13730,7 @@ class _UsersPageState extends State<UsersPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar:
-          AppBar(title: const Text('المستخدمون والصلاحيات'), centerTitle: true),
+          AppBar(title: Text(tr('المستخدمون والصلاحيات', 'Users and permissions')), centerTitle: true),
       body: ListView.builder(
         padding: const EdgeInsets.all(16),
         itemCount: widget.users.length,
@@ -13740,7 +13742,7 @@ class _UsersPageState extends State<UsersPage> {
           return Card(
             child: ListTile(
               leading: const Icon(Icons.person),
-              title: Text('${u['username']}${isMe ? ' (أنت)' : ''}'),
+              title: Text('${u['username']}${isMe ? tr(' (أنت)', ' (you)') : ''}'),
               subtitle: Text('الدور: ${u['role']}'),
               trailing: (isMe || isLastAdmin)
                   ? null
@@ -13793,23 +13795,23 @@ class _PeriodClosePageState extends State<PeriodClosePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('إقفال الفترات'), centerTitle: true),
+      appBar: AppBar(title: Text(tr('إقفال الفترات', 'Close periods')), centerTitle: true),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Card(
           color: Colors.orange.shade50,
           child: ListTile(
             leading: const Icon(Icons.lock_clock, color: Colors.orange),
             title: Text(widget.closedDate.isEmpty
-                ? 'لا توجد فترات مقفلة حالياً'
+                ? tr('لا توجد فترات مقفلة حالياً', 'No closed periods currently')
                 : 'آخر فترة مقفلة: ${widget.closedDate}'),
             subtitle:
-                const Text('تُمنع الفواتير والسندات بتاريخ الإقفال أو قبله'),
+                Text(tr('تُمنع الفواتير والسندات بتاريخ الإقفال أو قبله', 'Invoices and vouchers dated on or before the closing date are blocked')),
           ),
         ),
         const SizedBox(height: 12),
         ListTile(
           leading: const Icon(Icons.date_range),
-          title: Text('إقفال حتى تاريخ: $_selected'),
+          title: Text(tr('إقفال حتى تاريخ: $_selected', 'Close until date: $_selected')),
           trailing: const Icon(Icons.edit_calendar),
           onTap: () async {
             final d = await showDatePicker(
@@ -13827,7 +13829,7 @@ class _PeriodClosePageState extends State<PeriodClosePage> {
         ElevatedButton.icon(
           onPressed: () => widget.onClose(_selected),
           icon: const Icon(Icons.lock),
-          label: const Text('اعتماد الإقفال'),
+          label: Text(tr('اعتماد الإقفال', 'Confirm closing')),
         ),
       ]),
     );
@@ -13929,23 +13931,23 @@ class _ReportsPageState extends State<ReportsPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('تقارير مفصلة'),
+        title: Text(tr('تقارير مفصلة', 'Detailed reports')),
         centerTitle: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.picture_as_pdf),
             onPressed: () async {
               final rows = <List<String>>[
-                ['النوع', 'الإجمالي'],
+                [tr('النوع', 'Type'), tr('الإجمالي', 'Total')],
                 ...byType.entries.map(
                     (e) => [invTypeLabel(e.key), e.value.toStringAsFixed(2)]),
-                ['صافي الربح', profit.toStringAsFixed(2)],
+                [tr('صافي الربح', 'Net profit'), profit.toStringAsFixed(2)],
               ];
               final bytes = await ExportService.simplePdf(
                 shopName: widget.shopName,
-                title: 'تقرير ${_fromCtrl.text} → ${_toCtrl.text}',
-                subtitle: 'عدد الفواتير: ${list.length}',
-                headers: const ['النوع', 'الإجمالي'],
+                title: tr('تقرير ${_fromCtrl.text} → ${_toCtrl.text}', 'Report ${_fromCtrl.text} → ${_toCtrl.text}'),
+                subtitle: tr('عدد الفواتير: ${list.length}', 'Invoices: ${list.length}'),
+                headers: [tr('النوع', 'Type'), tr('الإجمالي', 'Total')],
                 rows: rows,
               );
               await ExportService.sharePdf(bytes, 'report.pdf');
@@ -13959,14 +13961,14 @@ class _ReportsPageState extends State<ReportsPage> {
               child: TextField(
                   controller: _fromCtrl,
                   decoration:
-                      const InputDecoration(labelText: 'من', isDense: true),
+                      InputDecoration(labelText: tr('من', 'From'), isDense: true),
                   onChanged: (_) => setState(() {}))),
           const SizedBox(width: 8),
           Expanded(
               child: TextField(
                   controller: _toCtrl,
                   decoration:
-                      const InputDecoration(labelText: 'إلى', isDense: true),
+                      InputDecoration(labelText: tr('إلى', 'To'), isDense: true),
                   onChanged: (_) => setState(() {}))),
         ]),
         const SizedBox(height: 8),
@@ -13974,44 +13976,44 @@ class _ReportsPageState extends State<ReportsPage> {
           initialValue: _account,
           isExpanded: true,
           items: [
-            const DropdownMenuItem(
-                value: '', child: Text('كل الزبائن/الموردين')),
+            DropdownMenuItem(
+                value: '', child: Text(tr('كل الزبائن/الموردين', 'All customers/suppliers'))),
             ...widget.accounts.map((a) => DropdownMenuItem(
                 value: a['code'].toString(),
                 child: Text('${a['code']} - ${a['name']}'))),
           ],
           onChanged: (v) => setState(() => _account = v!),
-          decoration: const InputDecoration(
-              labelText: 'الزبون / المورد', isDense: true),
+          decoration: InputDecoration(
+              labelText: tr('الزبون / المورد', 'Customer / supplier'), isDense: true),
         ),
         DropdownButtonFormField<int>(
           initialValue: _item,
           isExpanded: true,
           items: [
-            const DropdownMenuItem(value: 0, child: Text('كل الأصناف')),
+            DropdownMenuItem(value: 0, child: Text(tr('كل الأصناف', 'All items'))),
             ...widget.items.map((it) => DropdownMenuItem(
                 value: (it['id'] as num).toInt(),
                 child: Text(it['name'].toString()))),
           ],
           onChanged: (v) => setState(() => _item = v!),
-          decoration: const InputDecoration(labelText: 'الصنف', isDense: true),
+          decoration: InputDecoration(labelText: tr('الصنف', 'Item'), isDense: true),
         ),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 4, children: [
-          _chip('عدد الفواتير', list.length.toDouble()),
+          _chip(tr('عدد الفواتير', 'Number of invoices'), list.length.toDouble()),
           ...byType.entries.map((e) => _chip(invTypeLabel(e.key), e.value)),
-          _chip('صافي الربح', profit),
+          _chip(tr('صافي الربح', 'Net profit'), profit),
         ]),
         const SizedBox(height: 12),
-        const Text('ملخص حسب الصنف',
+        Text(tr('ملخص حسب الصنف', 'Summary by item'),
             style: TextStyle(fontWeight: FontWeight.bold)),
         ...perItem.entries.map((e) => Card(
               child: ListTile(
                 dense: true,
                 title: Text(_itemName(e.key)),
                 subtitle: Text(
-                    'كمية: ${_fmt(e.value[0])} | مبلغ: ${e.value[1].toStringAsFixed(2)}'),
-                trailing: Text('ربح: ${e.value[2].toStringAsFixed(2)}',
+                    tr('كمية: ${_fmt(e.value[0])} | مبلغ: ${e.value[1].toStringAsFixed(2)}', 'Qty: ${_fmt(e.value[0])} | Amount: ${e.value[1].toStringAsFixed(2)}')),
+                trailing: Text(tr('ربح: ${e.value[2].toStringAsFixed(2)}', 'Profit: ${e.value[2].toStringAsFixed(2)}'),
                     style: TextStyle(
                         color: e.value[2] >= 0
                             ? Colors.green.shade800
@@ -14019,7 +14021,7 @@ class _ReportsPageState extends State<ReportsPage> {
               ),
             )),
         const SizedBox(height: 12),
-        const Text('الفواتير', style: TextStyle(fontWeight: FontWeight.bold)),
+        Text(tr('الفواتير', 'Invoices'), style: TextStyle(fontWeight: FontWeight.bold)),
         ...list.map((inv) => Card(
               child: ListTile(
                 dense: true,
