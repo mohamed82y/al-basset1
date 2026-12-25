@@ -1505,14 +1505,20 @@ const String kCashDiff = '5190'; // عجز وزيادة الصندوق
 
 
 /// تسمية نوع الفاتورة بالعربية.
-String invTypeLabel(String t) =>
-    const {
-      'SALE': 'مبيعات',
-      'PURCHASE': 'مشتريات',
-      'SALE_RETURN': 'مرتجع مبيعات',
-      'PURCHASE_RETURN': 'مرتجع مشتريات',
-    }[t] ??
-    t;
+/// نص حسب لغة التطبيق (للأماكن التي لا يتوفر فيها context)
+String tr(String ar, String en) => isArabicLang() ? ar : en;
+
+/// ترجمة عرض نوع الفاتورة فقط (القيمة المخزنة SALE/PURCHASE... لا تتغير)
+String invTypeLabel(String t) {
+  final ar = isArabicLang();
+  return {
+        'SALE': ar ? 'مبيعات' : 'Sales',
+        'PURCHASE': ar ? 'مشتريات' : 'Purchases',
+        'SALE_RETURN': ar ? 'مرتجع مبيعات' : 'Sales return',
+        'PURCHASE_RETURN': ar ? 'مرتجع مشتريات' : 'Purchase return',
+      }[t] ??
+      t;
+}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -3311,10 +3317,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                   child: DropdownButtonFormField<String>(
                     initialValue: fmt,
                     isExpanded: true,
-                    items: const [
-                      DropdownMenuItem(value: 'a4', child: Text('A4 عادية')),
+                    items: [
+                      DropdownMenuItem(value: 'a4', child: Text(tr('A5 (فاتورة مضغوطة)', 'A5 (compact invoice)'))),
                       DropdownMenuItem(
-                          value: '80', child: Text('إيصال حراري 80 ملم')),
+                          value: '80', child: Text(tr('إيصال حراري 80 ملم', 'Thermal receipt 80mm'))),
                     ],
                     onChanged: (v) => setS(() => fmt = v ?? 'a4'),
                     decoration: const InputDecoration(
@@ -3991,55 +3997,38 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final rate = _n(inv['taxRate']);
     final total = _n(inv['total']);
     final paid = invPaid(inv);
+    final net = <String>[tr('صافي الفاتورة', 'Net invoice'), total.toStringAsFixed(2), 'b'];
     final totals = <List<String>>[
-      ['المجموع', gross.toStringAsFixed(2)],
-      if (disc > 0) ['الخصم', disc.toStringAsFixed(2)],
-      if (tax > 0) ['الضريبة (${_fmt(rate)}%)', tax.toStringAsFixed(2)],
-      ['الإجمالي', total.toStringAsFixed(2)],
-      ['المدفوع', paid.toStringAsFixed(2)],
-      ['المتبقي', (total - paid).toStringAsFixed(2)],
+      [tr('المجموع', 'Subtotal'), gross.toStringAsFixed(2)],
+      if (disc > 0) [tr('الخصم', 'Discount'), disc.toStringAsFixed(2)],
+      if (tax > 0)
+        [tr('الضريبة', 'Tax') + ' (${_fmt(rate)}%)', tax.toStringAsFixed(2)],
+      net,
+      [tr('المدفوع', 'Paid'), paid.toStringAsFixed(2)],
+      [tr('المتبقي', 'Remaining'), (total - paid).toStringAsFixed(2)],
     ];
-    final title = 'فاتورة ${invTypeLabel(inv['type'].toString())} رقم $no';
+    final title = tr('فاتورة ${invTypeLabel(inv['type'].toString())} رقم $no',
+        '${invTypeLabel(inv['type'].toString())} invoice No. $no');
     final party = _accName(inv['accountCode'].toString());
-    if (th) {
-      return ExportService.thermalPdf(
-        shopName: _shopName,
-        title: title,
-        date: inv['date'].toString(),
-        party: party,
-        lines: lines,
-        totals: totals
-            .map((r) => [
-                  r[0] == 'المجموع'
-                      ? 'الإجمالي'
-                      : r[0] == 'الإجمالي'
-                          ? 'صافي الفاتورة'
-                          : r[0],
-                  r[1]
-                ])
-            .toList(),
-        note: (inv['note'] ?? '').toString(),
-        footer: _rcFooter,
-        no: no.toString(),
-        time: (inv['time'] ?? '').toString(),
-        cashier: (_currentUser?['username'] ?? '').toString(),
-        address: _rcAddress,
-        phone: _rcPhone,
-        copyLabel: 'الأصل',
-        discount: disc,
-        qrData:
-            '$_shopName|فاتورة $no|${inv['date']}|${total.toStringAsFixed(2)}',
-      );
-    }
-    return ExportService.invoicePdf(
+    return ExportService.thermalPdf(
       shopName: _shopName,
       title: title,
       date: inv['date'].toString(),
       party: party,
-      warehouse: _whName((inv['warehouseId'] as num).toInt()),
       lines: lines,
       totals: totals,
       note: (inv['note'] ?? '').toString(),
+      footer: _rcFooter,
+      no: no.toString(),
+      time: (inv['time'] ?? '').toString(),
+      cashier: (_currentUser?['username'] ?? '').toString(),
+      address: _rcAddress,
+      phone: _rcPhone,
+      copyLabel: tr('الأصل', 'Original'),
+      discount: disc,
+      qrData: '$_shopName|$no|${inv['date']}|${total.toStringAsFixed(2)}',
+      format: th ? PdfPageFormat.roll80 : PdfPageFormat.a5,
+      wide: !th,
     );
   }
 
@@ -5775,7 +5764,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _pdfSheet(
       () => ExportService.receiptPdf(
         shopName: _shopName,
-        title: t['type'].toString(),
+        isReceipt: t['type'].toString() == 'سند قبض',
         no: '${t['no'] ?? ''}',
         date: t['date'].toString(),
         party: a.isEmpty ? t['account'].toString() : a['name'].toString(),
@@ -10242,12 +10231,22 @@ class ExportService {
     );
   }
 
+  static bool get _rtl => appLangCode() != 'en';
+  static pw.TextDirection get _dir =>
+      _rtl ? pw.TextDirection.rtl : pw.TextDirection.ltr;
+  static String _t(String ar, String en) => _rtl ? ar : en;
+  static final RegExp _arRe = RegExp(r'[\u0600-\u06FF]');
+
+  /// اتجاه نص يدخله المستخدم (اسم صنف/متجر): عربي → RTL وإلا حسب لغة الفاتورة
+  static pw.TextDirection _dirOf(String s) =>
+      _arRe.hasMatch(s) ? pw.TextDirection.rtl : _dir;
+
   static pw.Widget _cell(String t, {bool head = false}) {
     return pw.Padding(
       padding: const pw.EdgeInsets.all(5),
       child: pw.Text(
         t,
-        textDirection: pw.TextDirection.rtl,
+        textDirection: head ? _dir : _dirOf(t),
         style: pw.TextStyle(
           font: _fReg,
           fontBold: _fBold,
@@ -10257,7 +10256,7 @@ class ExportService {
     );
   }
 
-  /// جدول بترتيب أعمدة من اليمين إلى اليسار (نعكس القوائم لأن الجدول يرسم من اليسار).
+  /// جدول: العربية تُرتّب الأعمدة من اليمين لليسار (نعكس القوائم لأن الجدول يرسم من اليسار).
   static pw.Widget _table(
     List<String> headers,
     List<List<String>> rows, {
@@ -10266,19 +10265,20 @@ class ExportService {
     final n = headers.length;
     final widths = <int, pw.TableColumnWidth>{};
     for (var i = 0; i < n; i++) {
-      widths[n - 1 - i] = pw.FlexColumnWidth(flex?[i] ?? 1);
+      widths[_rtl ? n - 1 - i : i] = pw.FlexColumnWidth(flex?[i] ?? 1);
     }
+    List<String> ord(List<String> l) => _rtl ? l.reversed.toList() : l;
     return pw.Table(
       border: pw.TableBorder.all(color: PdfColors.grey600, width: 0.5),
       columnWidths: widths,
       children: [
         pw.TableRow(
           decoration: const pw.BoxDecoration(color: PdfColors.grey300),
-          children: headers.reversed.map((h) => _cell(h, head: true)).toList(),
+          children: ord(headers).map((h) => _cell(h, head: true)).toList(),
         ),
         ...rows.map(
           (r) => pw.TableRow(
-            children: r.reversed.map((c) => _cell(c)).toList(),
+            children: ord(r).map((c) => _cell(c)).toList(),
           ),
         ),
       ],
@@ -10290,8 +10290,8 @@ class ExportService {
       padding: const pw.EdgeInsets.symmetric(vertical: 2),
       child: pw.Text(
         text,
-        textAlign: pw.TextAlign.right,
-        textDirection: pw.TextDirection.rtl,
+        textAlign: _rtl ? pw.TextAlign.right : pw.TextAlign.left,
+        textDirection: _dir,
         style: pw.TextStyle(
           font: _fReg,
           fontBold: _fBold,
@@ -10302,58 +10302,9 @@ class ExportService {
     );
   }
 
-  static Future<Uint8List> invoicePdf({
-    required String shopName,
-    required String title,
-    required String date,
-    required String party,
-    required String warehouse,
-    required List<List<String>> lines, // الصنف، الكمية، السعر، الإجمالي
-    required List<List<String>> totals, // البيان، القيمة
-    String note = '',
-  }) async {
-    final doc = pw.Document();
-    final theme = await _theme();
-    doc.addPage(
-      pw.MultiPage(
-        pageTheme: pw.PageTheme(
-          pageFormat: PdfPageFormat.a4,
-          textDirection: pw.TextDirection.rtl,
-          theme: theme,
-          margin: const pw.EdgeInsets.all(32),
-        ),
-        build: (ctx) => [
-          ..._logoWidget(70),
-          _line(shopName, bold: true, size: 20),
-          _line(title, bold: true, size: 15),
-          pw.SizedBox(height: 6),
-          _line('التاريخ: $date'),
-          _line('الزبون / المورد: $party'),
-          _line('المخزن: $warehouse'),
-          if (note.isNotEmpty) _line('البيان: $note'),
-          pw.SizedBox(height: 10),
-          _table(
-            ['الصنف', 'الكمية', 'السعر', 'الإجمالي'],
-            lines,
-            flex: {0: 3, 1: 1, 2: 1.2, 3: 1.4},
-          ),
-          pw.SizedBox(height: 10),
-          pw.Align(
-            alignment: pw.Alignment.centerRight,
-            child: pw.SizedBox(
-              width: 260,
-              child: _table(['البيان', 'القيمة'], totals, flex: {0: 2, 1: 1.4}),
-            ),
-          ),
-        ],
-      ),
-    );
-    return doc.save();
-  }
-
   static Future<Uint8List> receiptPdf({
     required String shopName,
-    required String title,
+    required bool isReceipt, // true: سند قبض، false: سند دفع
     required String no,
     required String date,
     required String party,
@@ -10363,11 +10314,14 @@ class ExportService {
   }) async {
     final doc = pw.Document();
     final theme = await _theme();
+    final title = isReceipt
+        ? _t('سند قبض', 'Receipt voucher')
+        : _t('سند دفع', 'Payment voucher');
     doc.addPage(
       pw.Page(
         pageTheme: pw.PageTheme(
           pageFormat: PdfPageFormat.a5,
-          textDirection: pw.TextDirection.rtl,
+          textDirection: _dir,
           theme: theme,
           margin: const pw.EdgeInsets.all(28),
         ),
@@ -10377,25 +10331,43 @@ class ExportService {
             ..._logoWidget(60),
             _line(shopName, bold: true, size: 20),
             pw.SizedBox(height: 4),
-            _line('$title رقم $no', bold: true, size: 16),
-            _line('التاريخ: $date'),
+            _line('$title ${_t('رقم', 'No.')} $no', bold: true, size: 16),
+            _line('${_t('التاريخ', 'Date')}: $date'),
             pw.SizedBox(height: 10),
             _table(
-              ['البيان', 'القيمة'],
+              [_t('البيان', 'Details'), _t('القيمة', 'Value')],
               [
-                [title == 'سند قبض' ? 'استلمنا من' : 'دفعنا إلى', party],
-                ['المبلغ', amount],
-                ['البيان', note],
-                if (balanceAfter.isNotEmpty) ['الرصيد بعد السند', balanceAfter],
+                [
+                  isReceipt
+                      ? _t('استلمنا من', 'Received from')
+                      : _t('دفعنا إلى', 'Paid to'),
+                  party
+                ],
+                [_t('المبلغ', 'Amount'), amount],
+                [_t('البيان', 'Note'), note],
+                if (balanceAfter.isNotEmpty)
+                  [_t('الرصيد بعد السند', 'Balance after voucher'), balanceAfter],
               ],
               flex: {0: 1.2, 1: 2.5},
             ),
             pw.SizedBox(height: 40),
-            pw.Row(
-              mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+            pw.Table(
+              columnWidths: const {
+                0: pw.FlexColumnWidth(1),
+                1: pw.FlexColumnWidth(1)
+              },
               children: [
-                pw.Text('توقيع المستلم', textDirection: pw.TextDirection.rtl),
-                pw.Text('توقيع المحاسب', textDirection: pw.TextDirection.rtl),
+                () {
+                  final rec = pw.Text(
+                      _t('توقيع المستلم', 'Recipient signature'),
+                      textAlign: _rtl ? pw.TextAlign.right : pw.TextAlign.left,
+                      textDirection: _dir);
+                  final acc = pw.Text(
+                      _t('توقيع المحاسب', 'Accountant signature'),
+                      textAlign: _rtl ? pw.TextAlign.left : pw.TextAlign.right,
+                      textDirection: _dir);
+                  return pw.TableRow(children: _rtl ? [acc, rec] : [rec, acc]);
+                }(),
               ],
             ),
           ],
@@ -10405,7 +10377,9 @@ class ExportService {
     return doc.save();
   }
 
-  /// إيصال حراري بعرض 80 ملم بتصميم: ترويسة، جدول بحدود، مربع إجماليات، عنوان، QR
+  /// إيصال/فاتورة بتصميم مضغوط: ترويسة، جدول بحدود، مربع إجماليات، عنوان، QR.
+  /// [format] = roll80 للإيصال الحراري، أو A5 مع [wide] لتوزيع الإجماليات والتواصل جنباً إلى جنب.
+  /// الصف الذي يحوي عنصراً ثالثاً في [totals] يُعرض بخط عريض.
   static Future<Uint8List> thermalPdf({
     required String shopName,
     required String title,
@@ -10423,71 +10397,93 @@ class ExportService {
     String copyLabel = '',
     double discount = 0,
     String qrData = '',
+    PdfPageFormat? format,
+    bool wide = false,
   }) async {
     final doc = pw.Document();
     final theme = await _theme();
+    final rtl = _rtl;
+    final fs = wide ? 1.15 : 1.0;
+    final startA = rtl ? pw.TextAlign.right : pw.TextAlign.left;
+    final endA = rtl ? pw.TextAlign.left : pw.TextAlign.right;
     pw.Widget t(String x,
             {bool bold = false,
             double size = 9,
-            pw.TextAlign a = pw.TextAlign.right}) =>
+            pw.TextAlign? a,
+            bool dyn = false}) =>
         pw.Text(
           x,
-          textAlign: a,
-          textDirection: pw.TextDirection.rtl,
+          textAlign: a ?? startA,
+          textDirection: dyn ? _dirOf(x) : _dir,
           style: pw.TextStyle(
             font: _fReg,
             fontBold: _fBold,
-            fontSize: size,
+            fontSize: size * fs,
             fontWeight: bold ? pw.FontWeight.bold : pw.FontWeight.normal,
           ),
         );
-    // سطر معلومات: العنصر الأول على اليمين
-    pw.Widget info(String r, String l) => pw.Padding(
+    // صف من عنصرين: [start] عند بداية الاتجاه و[end] عند نهايته
+    pw.Widget pair(pw.Widget start, pw.Widget end,
+        {double fStart = 1, double fEnd = 1}) {
+      final cells = rtl ? [end, start] : [start, end];
+      final fl = rtl ? [fEnd, fStart] : [fStart, fEnd];
+      return pw.Table(
+        columnWidths: {
+          0: pw.FlexColumnWidth(fl[0]),
+          1: pw.FlexColumnWidth(fl[1]),
+        },
+        children: [pw.TableRow(children: cells)],
+      );
+    }
+
+    pw.Widget info(String a, String b) => pw.Padding(
           padding: const pw.EdgeInsets.symmetric(vertical: 1.5),
-          child: pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [t(l), t(r)],
-          ),
+          child: pair(t(a), t(b, a: endA)),
         );
     pw.Widget cell(String x,
-            {bool bold = false,
-            pw.TextAlign a = pw.TextAlign.center,
-            bool fill = false}) =>
+            {bool bold = false, bool start = false, bool fill = false}) =>
         pw.Container(
           color: fill ? PdfColors.grey200 : null,
           padding: const pw.EdgeInsets.symmetric(horizontal: 2, vertical: 3),
-          alignment: a == pw.TextAlign.right
-              ? pw.Alignment.centerRight
+          alignment: start
+              ? (rtl ? pw.Alignment.centerRight : pw.Alignment.centerLeft)
               : pw.Alignment.center,
-          child: t(x, bold: bold, size: 8.5, a: a),
+          child: t(x,
+              bold: bold,
+              size: 8.5,
+              a: start ? startA : pw.TextAlign.center,
+              dyn: start),
         );
     final border = pw.Border.all(width: 0.6);
-    // الأعمدة تُرسم من اليسار: الإجمالي، سعر، كمية، الصنف، الرقم
+    // الأعمدة بترتيب منطقي (من بداية الاتجاه): الرقم، الصنف، الكمية، السعر، الإجمالي
+    const flexes = [1.1, 5.0, 1.4, 1.8, 2.2];
+    final heads = [
+      _t('م', '#'),
+      _t('اسم الصنف', 'Item'),
+      _t('كمية', 'Qty'),
+      _t('سعر', 'Price'),
+      _t('الإجمالي', 'Total'),
+    ];
+    List<T> ord<T>(List<T> l) => rtl ? l.reversed.toList() : l;
     final table = pw.Table(
       border: pw.TableBorder.all(width: 0.6),
-      columnWidths: const {
-        0: pw.FlexColumnWidth(2.2),
-        1: pw.FlexColumnWidth(1.8),
-        2: pw.FlexColumnWidth(1.4),
-        3: pw.FlexColumnWidth(5),
-        4: pw.FlexColumnWidth(1.1),
+      columnWidths: {
+        for (var i = 0; i < 5; i++)
+          (rtl ? 4 - i : i): pw.FlexColumnWidth(flexes[i]),
       },
       children: [
-        pw.TableRow(children: [
-          cell('الإجمالي', bold: true, fill: true),
-          cell('سعر', bold: true, fill: true),
-          cell('كمية', bold: true, fill: true),
-          cell('اسم الصنف', bold: true, fill: true),
-          cell('الرقم', bold: true, fill: true),
-        ]),
+        pw.TableRow(children: ord([
+          for (var i = 0; i < 5; i++)
+            cell(heads[i], bold: true, fill: true, start: false),
+        ])),
         for (var i = 0; i < lines.length; i++)
-          pw.TableRow(children: [
-            cell(lines[i][3]),
-            cell(lines[i][2]),
-            cell(lines[i][1]),
-            cell(lines[i][0], a: pw.TextAlign.right),
+          pw.TableRow(children: ord([
             cell('${i + 1}'),
-          ]),
+            cell(lines[i][0], start: true),
+            cell(lines[i][1]),
+            cell(lines[i][2]),
+            cell(lines[i][3]),
+          ])),
       ],
     );
     pw.Widget totRow(String label, String value, {bool bold = false}) =>
@@ -10495,81 +10491,102 @@ class ExportService {
           padding: const pw.EdgeInsets.symmetric(horizontal: 4, vertical: 3),
           decoration: const pw.BoxDecoration(
               border: pw.Border(bottom: pw.BorderSide(width: 0.4))),
-          child: pw.Row(
-            mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-            children: [
-              t(value, bold: true, size: bold ? 11 : 9.5),
-              t(label, bold: bold, size: bold ? 11 : 9.5),
-            ],
+          child: pair(
+            t(label, bold: bold, size: bold ? 11 : 9.5),
+            t(value, bold: true, size: bold ? 11 : 9.5, a: endA),
           ),
         );
+    final totalsBox = pw.Container(
+      decoration: pw.BoxDecoration(border: border),
+      child: pw.Column(children: [
+        for (final r in totals) totRow(r[0], r[1], bold: r.length > 2),
+      ]),
+    );
+    final contact = <pw.Widget>[
+      if (address.isNotEmpty || phone.isNotEmpty)
+        pw.Container(
+          padding: const pw.EdgeInsets.all(4),
+          decoration: pw.BoxDecoration(
+            border: border,
+            borderRadius: pw.BorderRadius.circular(8),
+          ),
+          child: pw.Column(children: [
+            if (address.isNotEmpty)
+              t(address, bold: true, a: pw.TextAlign.center, dyn: true),
+            if (phone.isNotEmpty)
+              t(phone, bold: true, a: pw.TextAlign.center),
+          ]),
+        ),
+      if (qrData.isNotEmpty) ...[
+        pw.SizedBox(height: 8),
+        pw.Center(
+          child: pw.BarcodeWidget(
+            barcode: pw.Barcode.qrCode(),
+            data: qrData,
+            width: wide ? 80 : 70,
+            height: wide ? 80 : 70,
+          ),
+        ),
+      ],
+    ];
     doc.addPage(
       pw.Page(
         pageTheme: pw.PageTheme(
-          pageFormat: PdfPageFormat.roll80,
-          textDirection: pw.TextDirection.rtl,
+          pageFormat: format ?? PdfPageFormat.roll80,
+          textDirection: _dir,
           theme: theme,
-          margin: const pw.EdgeInsets.all(8),
+          margin: pw.EdgeInsets.all(wide ? 18 : 8),
         ),
         build: (ctx) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           mainAxisSize: pw.MainAxisSize.min,
           children: [
-            ..._logoWidget(55),
-            t(shopName, bold: true, size: 20),
+            ..._logoWidget(wide ? 50 : 55),
+            t(shopName, bold: true, size: 20, a: pw.TextAlign.center, dyn: true),
             pw.SizedBox(height: 2),
-            t(title, bold: true, size: 10),
+            t(title, bold: true, size: 10, a: pw.TextAlign.center),
             pw.SizedBox(height: 4),
-            info('التاريخ: $date', time.isEmpty ? '' : 'الوقت: $time'),
-            info('رقم: $no', copyLabel.isEmpty ? '' : copyLabel),
-            if (cashier.isNotEmpty) info('كاشير: $cashier', ''),
+            info('${_t('رقم', 'No.')}: $no',
+                '${_t('التاريخ', 'Date')}: $date'),
+            if (time.isNotEmpty || copyLabel.isNotEmpty)
+              info(copyLabel, time.isEmpty ? '' : '${_t('الوقت', 'Time')}: $time'),
+            if (cashier.isNotEmpty)
+              info('${_t('كاشير', 'Cashier')}: $cashier', ''),
             pw.Container(
               margin: const pw.EdgeInsets.only(top: 3, bottom: 5),
               padding: const pw.EdgeInsets.all(3),
               decoration: pw.BoxDecoration(border: border),
-              child: t('الاسم: $party'),
+              child: pair(
+                t('${_t('الاسم', 'Name')}: ', bold: true),
+                t(party, a: startA, dyn: true),
+                fStart: 1,
+                fEnd: 6,
+              ),
             ),
             table,
             pw.SizedBox(height: 6),
-            pw.Container(
-              decoration: pw.BoxDecoration(border: border),
-              child: pw.Column(children: [
-                for (final r in totals)
-                  totRow(r[0], r[1], bold: r[0] == 'صافي الفاتورة'),
-              ]),
-            ),
-            if (note.isNotEmpty) ...[pw.SizedBox(height: 4), t(note)],
-            pw.SizedBox(height: 6),
-            if (address.isNotEmpty || phone.isNotEmpty)
-              pw.Container(
-                padding: const pw.EdgeInsets.all(4),
-                decoration: pw.BoxDecoration(
-                  border: border,
-                  borderRadius: pw.BorderRadius.circular(8),
-                ),
-                child: pw.Column(children: [
-                  if (address.isNotEmpty)
-                    t(address, bold: true, a: pw.TextAlign.center),
-                  if (phone.isNotEmpty)
-                    t(phone, bold: true, a: pw.TextAlign.center),
-                ]),
-              ),
-            if (qrData.isNotEmpty) ...[
-              pw.SizedBox(height: 8),
-              pw.Center(
-                child: pw.BarcodeWidget(
-                  barcode: pw.Barcode.qrCode(),
-                  data: qrData,
-                  width: 70,
-                  height: 70,
-                ),
-              ),
+            if (wide)
+              pair(
+                pw.Padding(
+                    padding: const pw.EdgeInsets.symmetric(horizontal: 6),
+                    child: pw.Column(children: contact)),
+                pw.Padding(
+                    padding: const pw.EdgeInsets.symmetric(horizontal: 6),
+                    child: totalsBox),
+                fStart: 4,
+                fEnd: 5,
+              )
+            else ...[
+              totalsBox,
+              pw.SizedBox(height: 6),
+              ...contact,
             ],
+            if (note.isNotEmpty) ...[pw.SizedBox(height: 4), t(note, dyn: true)],
             if (footer.isNotEmpty) ...[
               pw.SizedBox(height: 6),
-              t(footer, a: pw.TextAlign.center),
+              t(footer, a: pw.TextAlign.center, dyn: true),
             ],
-            pw.SizedBox(height: 14),
+            pw.SizedBox(height: wide ? 6 : 14),
           ],
         ),
       ),
@@ -10589,17 +10606,24 @@ class ExportService {
       pw.MultiPage(
         pageTheme: pw.PageTheme(
           pageFormat: PdfPageFormat.a4,
-          textDirection: pw.TextDirection.rtl,
+          textDirection: _dir,
           theme: theme,
           margin: const pw.EdgeInsets.all(32),
         ),
         build: (ctx) => [
           _line(shopName, bold: true, size: 20),
-          _line('كشف حساب: $title', bold: true, size: 15),
-          _line('الرصيد الحالي: $balance', bold: true),
+          _line('${_t('كشف حساب', 'Account statement')}: $title',
+              bold: true, size: 15),
+          _line('${_t('الرصيد الحالي', 'Current balance')}: $balance',
+              bold: true),
           pw.SizedBox(height: 10),
           _table(
-            ['التاريخ', 'البيان', 'الحركة', 'الرصيد'],
+            [
+              _t('التاريخ', 'Date'),
+              _t('البيان', 'Details'),
+              _t('الحركة', 'Movement'),
+              _t('الرصيد', 'Balance')
+            ],
             rows,
             flex: {0: 1.2, 1: 3.5, 2: 1.2, 3: 1.2},
           ),
@@ -10623,7 +10647,7 @@ class ExportService {
       pw.MultiPage(
         pageTheme: pw.PageTheme(
           pageFormat: PdfPageFormat.a4,
-          textDirection: pw.TextDirection.rtl,
+          textDirection: _dir,
           theme: theme,
           margin: const pw.EdgeInsets.all(32),
         ),

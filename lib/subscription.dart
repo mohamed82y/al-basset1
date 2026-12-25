@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'main.dart' show tr, isArabicLang, setAppLanguage;
 import 'dart:convert';
 import 'dart:io' show HandshakeException, HttpClient, SocketException;
 import 'dart:math';
@@ -48,8 +49,8 @@ Future<void> contactOwner(BuildContext context,
   } catch (_) {
     await Clipboard.setData(ClipboardData(text: text));
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('تعذر فتح واتساب، نُسخت الرسالة إلى الحافظة')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr('تعذر فتح واتساب، نُسخت الرسالة إلى الحافظة', 'Could not open WhatsApp, the message was copied to the clipboard'))));
     }
   }
 }
@@ -60,6 +61,7 @@ class SubscriptionBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     return ValueListenableBuilder<String>(
       valueListenable: subPlanNotifier,
       builder: (context, plan, _) => ValueListenableBuilder<DateTime?>(
@@ -70,8 +72,8 @@ class SubscriptionBanner extends StatelessWidget {
           if (left.isNegative) return const SizedBox.shrink();
           final days = (left.inMinutes / 1440).ceil();
           final msg = days <= 1
-              ? 'نسخة تجريبية • ينتهي الاشتراك خلال أقل من يوم'
-              : 'نسخة تجريبية • باقي $days يوم';
+              ? tr('نسخة تجريبية • ينتهي الاشتراك خلال أقل من يوم', 'Trial version • expires in less than a day')
+              : tr('نسخة تجريبية • باقي $days يوم', 'Trial version • $days days left');
           return InkWell(
             onTap: () => contactOwner(context, renew: true),
             child: Container(
@@ -89,7 +91,7 @@ class SubscriptionBanner extends StatelessWidget {
                           fontSize: 12,
                           fontWeight: FontWeight.w600)),
                 ),
-                const Text('اشترك الآن',
+                Text(tr('اشترك الآن', 'Subscribe now'),
                     style: TextStyle(
                         color: Color(0xFF92400E),
                         fontSize: 12,
@@ -240,9 +242,9 @@ class SubService {
   static String _loginMsg(String body) {
     final m = _errMsg(body).toLowerCase();
     if (m.contains('not confirmed')) {
-      return 'يجب تأكيد البريد الإلكتروني أولاً (افتح الرسالة المرسلة إلى بريدك)';
+      return tr('يجب تأكيد البريد الإلكتروني أولاً (افتح الرسالة المرسلة إلى بريدك)', 'Please confirm your email first (open the message sent to your inbox)');
     }
-    return 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+    return tr('البريد الإلكتروني أو كلمة المرور غير صحيحة', 'Incorrect email or password');
   }
 
   /// تسجيل الدخول أو إنشاء حساب. يحفظ البيانات محلياً عند النجاح ويعيد null.
@@ -257,23 +259,23 @@ class SubService {
         if (c != 200 && c != 201) {
           final m = _errMsg(b).toLowerCase();
           if (m.contains('already')) {
-            return 'هذا البريد مسجل مسبقاً، استخدم «تسجيل الدخول»';
+            return tr('هذا البريد مسجل مسبقاً، استخدم «تسجيل الدخول»', 'This email is already registered, use Log in');
           }
           if (m.contains('password')) {
-            return 'كلمة المرور ضعيفة (6 أحرف على الأقل)';
+            return tr('كلمة المرور ضعيفة (6 أحرف على الأقل)', 'Weak password (at least 6 characters)');
           }
-          if (m.contains('email')) return 'البريد الإلكتروني غير صالح';
-          return 'تعذر إنشاء الحساب ($c)';
+          if (m.contains('email')) return tr('البريد الإلكتروني غير صالح', 'Invalid email address');
+          return tr('تعذر إنشاء الحساب ($c)', 'Could not create the account ($c)');
         }
         final j = jsonDecode(b) as Map<String, dynamic>;
         if (j['access_token'] == null) {
-          return 'تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد ثم اضغط «تسجيل الدخول»';
+          return tr('تم إنشاء الحساب. افتح بريدك واضغط رابط التأكيد ثم اضغط «تسجيل الدخول»', 'Account created. Open your email, tap the confirmation link, then tap Log in');
         }
       }
       final (lc, lb) = await _api('POST', '/auth/v1/token?grant_type=password',
           body: jsonEncode({'email': email, 'password': pass}));
       if (lc == 400 || lc == 401 || lc == 422) return _loginMsg(lb);
-      if (lc != 200) return 'تعذر تسجيل الدخول ($lc)';
+      if (lc != 200) return tr('تعذر تسجيل الدخول ($lc)', 'Could not log in ($lc)');
       final prefs = await SharedPreferences.getInstance();
       final old = (prefs.getString('sync_email') ?? '').trim().toLowerCase();
       if (old != email.toLowerCase()) {
@@ -287,13 +289,13 @@ class SubService {
       await prefs.setString('sync_pass', pass);
       return null;
     } on SocketException {
-      return 'لا يوجد اتصال بالإنترنت';
+      return tr('لا يوجد اتصال بالإنترنت', 'No internet connection');
     } on TimeoutException {
-      return 'انتهت مهلة الاتصال، حاول مرة أخرى';
+      return tr('انتهت مهلة الاتصال، حاول مرة أخرى', 'Connection timed out, please try again');
     } on HandshakeException {
-      return 'لا يوجد اتصال بالإنترنت';
+      return tr('لا يوجد اتصال بالإنترنت', 'No internet connection');
     } catch (e) {
-      return 'حدث خطأ: $e';
+      return tr('حدث خطأ: $e', 'Error: $e');
     }
   }
 
@@ -368,21 +370,21 @@ class SubService {
       }
       if (lc != 200) {
         return SubResult(SubReason.error,
-            message: 'تعذر تسجيل الدخول ($lc)', email: email);
+            message: tr('تعذر تسجيل الدخول ($lc)', 'Could not log in ($lc)'), email: email);
       }
       final lj = jsonDecode(lb) as Map<String, dynamic>;
       final token = lj['access_token'].toString();
       final uid = ((lj['user'] as Map?)?['id'] ?? '').toString();
       if (uid.isEmpty) {
         return SubResult(SubReason.error,
-            message: 'استجابة غير صالحة من السيرفر', email: email);
+            message: tr('استجابة غير صالحة من السيرفر', 'Invalid response from the server'), email: email);
       }
 
       final (tc, tb) =
           await _api('POST', '/rest/v1/rpc/get_server_time', token: token, body: '{}');
       if (tc != 200) {
         return SubResult(SubReason.error,
-            message: 'تعذر قراءة وقت السيرفر ($tc)', email: email);
+            message: tr('تعذر قراءة وقت السيرفر ($tc)', 'Could not read server time ($tc)'), email: email);
       }
       final server = _parseTs(jsonDecode(tb).toString());
 
@@ -391,12 +393,12 @@ class SubService {
           token: token);
       if (sc != 200) {
         return SubResult(SubReason.error,
-            message: 'تعذر قراءة الاشتراك ($sc)', email: email);
+            message: tr('تعذر قراءة الاشتراك ($sc)', 'Could not read the subscription ($sc)'), email: email);
       }
       final rows = jsonDecode(sb) as List;
       if (rows.isEmpty) {
         return SubResult(SubReason.none,
-            message: 'لا يوجد اشتراك مرتبط بهذا الحساب', email: email);
+            message: tr('لا يوجد اشتراك مرتبط بهذا الحساب', 'No subscription is linked to this account'), email: email);
       }
       final r = rows.first as Map<String, dynamic>;
       final active = r['is_active'] == true;
@@ -540,7 +542,7 @@ class SubService {
           body: '{}');
       if (tc != 200) {
         return SubResult(SubReason.error,
-            message: 'تعذر قراءة وقت السيرفر ($tc)');
+            message: tr('تعذر قراءة وقت السيرفر ($tc)', 'Could not read server time ($tc)'));
       }
       final raw = jsonDecode(tb);
       final server = _parseTs(raw.toString());
@@ -549,7 +551,7 @@ class SubService {
       final q = '/rest/v1/app_subscriptions?device_id=eq.${Uri.encodeQueryComponent(id)}&select=*';
       var (sc, sb) = await _call('GET', q, id);
       if (sc != 200) {
-        return SubResult(SubReason.error, message: 'تعذر قراءة الاشتراك ($sc)');
+        return SubResult(SubReason.error, message: tr('تعذر قراءة الاشتراك ($sc)', 'Could not read the subscription ($sc)'));
       }
       var rows = jsonDecode(sb) as List;
 
@@ -716,8 +718,8 @@ class _SubscriptionGateState extends State<SubscriptionGate>
       final keep = localFallback ?? ((cur != null && !cur.ok) ? cur : null);
       if (keep != null) {
         setState(() => _res = keep);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('تعذر الاتصال بالسيرفر، تحقق من الإنترنت وحاول مجدداً')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(tr('تعذر الاتصال بالسيرفر، تحقق من الإنترنت وحاول مجدداً', 'Could not reach the server, check your internet and try again'))));
         return;
       }
     }
@@ -753,6 +755,7 @@ class _SubscriptionGateState extends State<SubscriptionGate>
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     if (_needAuth) {
       return SubscriptionAuthScreen(
         initialEmail: _email,
@@ -779,6 +782,23 @@ class _SubscriptionGateState extends State<SubscriptionGate>
 }
 
 // ───────────────────────── شاشة تسجيل الدخول / إنشاء حساب ─────────────────────────
+
+
+/// زر تبديل اللغة (يظهر في شاشتي الدخول والقفل قبل الوصول لقائمة المزيد)
+class _LangButton extends StatelessWidget {
+  const _LangButton();
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: AlignmentDirectional.centerEnd,
+      child: TextButton.icon(
+        icon: const Icon(Icons.language, size: 18),
+        label: Text(isArabicLang() ? 'English' : 'العربية'),
+        onPressed: () => setAppLanguage(isArabicLang() ? 'en' : 'ar'),
+      ),
+    );
+  }
+}
 
 class SubscriptionAuthScreen extends StatefulWidget {
   final String initialEmail;
@@ -813,7 +833,7 @@ class _SubscriptionAuthScreenState extends State<SubscriptionAuthScreen> {
   Future<void> _go(bool signup) async {
     final m = _mail.text.trim();
     if (!m.contains('@') || _pass.text.length < 6) {
-      setState(() => _err = 'أدخل بريداً صحيحاً وكلمة مرور (6 أحرف على الأقل)');
+      setState(() => _err = tr('أدخل بريداً صحيحاً وكلمة مرور (6 أحرف على الأقل)', 'Enter a valid email and a password (at least 6 characters)'));
       return;
     }
     setState(() {
@@ -831,6 +851,7 @@ class _SubscriptionAuthScreenState extends State<SubscriptionAuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context); // إعادة البناء عند تغيير اللغة
     InputDecoration dec(String l, IconData ic) => InputDecoration(
           labelText: l,
           prefixIcon: Icon(ic),
@@ -843,6 +864,7 @@ class _SubscriptionAuthScreenState extends State<SubscriptionAuthScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const _LangButton(),
               Container(
                 width: 88,
                 height: 88,
@@ -852,11 +874,11 @@ class _SubscriptionAuthScreenState extends State<SubscriptionAuthScreen> {
                 child: const Icon(Icons.storefront, size: 44, color: _kSubBlue),
               ),
               const SizedBox(height: 18),
-              const Text('مرحباً بك في حِسبة',
+              Text(tr('مرحباً بك في حِسبة', 'Welcome to Hisba'),
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
-              const Text(
-                  'سجّل الدخول بحسابك، أو أنشئ حساباً جديداً لتحصل على تجربة مجانية 14 يوماً تلقائياً.',
+              Text(
+                  tr('سجّل الدخول بحسابك، أو أنشئ حساباً جديداً لتحصل على تجربة مجانية 14 يوماً تلقائياً.', 'Log in to your account, or create a new one to get a free 14-day trial automatically.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFF5F6368), height: 1.5)),
               const SizedBox(height: 22),
@@ -864,14 +886,14 @@ class _SubscriptionAuthScreenState extends State<SubscriptionAuthScreen> {
                 controller: _mail,
                 keyboardType: TextInputType.emailAddress,
                 textDirection: TextDirection.ltr,
-                decoration: dec('البريد الإلكتروني', Icons.email_outlined),
+                decoration: dec(tr('البريد الإلكتروني', 'Email'), Icons.email_outlined),
               ),
               const SizedBox(height: 14),
               TextField(
                 controller: _pass,
                 obscureText: true,
                 textDirection: TextDirection.ltr,
-                decoration: dec('كلمة المرور', Icons.lock_outline),
+                decoration: dec(tr('كلمة المرور', 'Password'), Icons.lock_outline),
               ),
               if (_err.isNotEmpty)
                 Padding(
@@ -896,7 +918,7 @@ class _SubscriptionAuthScreenState extends State<SubscriptionAuthScreen> {
                           height: 22,
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: Colors.white))
-                      : const Text('تسجيل الدخول',
+                      : Text(tr('تسجيل الدخول', 'Log in'),
                           style: TextStyle(fontSize: 17)),
                 ),
               ),
@@ -909,7 +931,7 @@ class _SubscriptionAuthScreenState extends State<SubscriptionAuthScreen> {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16))),
                   onPressed: _busy ? null : () => _go(true),
-                  child: const Text('إنشاء حساب جديد (تجربة مجانية 14 يوماً)'),
+                  child: Text(tr('إنشاء حساب جديد (تجربة مجانية 14 يوماً)', 'Create new account (14-day free trial)')),
                 ),
               ),
             ]),
@@ -940,41 +962,42 @@ class SubscriptionLockScreen extends StatelessWidget {
   String get _title {
     switch (result.reason) {
       case SubReason.inactive:
-        return 'الحساب موقوف';
+        return tr('الحساب موقوف', 'Account suspended');
       case SubReason.offline:
-        return 'يلزم الاتصال بالإنترنت';
+        return tr('يلزم الاتصال بالإنترنت', 'Internet connection required');
       case SubReason.error:
-        return 'تعذر التحقق من الاشتراك';
+        return tr('تعذر التحقق من الاشتراك', 'Could not verify the subscription');
       case SubReason.none:
-        return 'لا يوجد اشتراك';
+        return tr('لا يوجد اشتراك', 'No subscription');
       default:
         return result.plan == 'trial'
-            ? 'انتهت التجربة المجانية'
-            : 'انتهت فترة الاشتراك';
+            ? tr('انتهت التجربة المجانية', 'Free trial ended')
+            : tr('انتهت فترة الاشتراك', 'Subscription ended');
     }
   }
 
   String get _sub {
     switch (result.reason) {
       case SubReason.inactive:
-        return 'تم إيقاف هذا الحساب. تواصل معنا لإعادة التفعيل.';
+        return tr('تم إيقاف هذا الحساب. تواصل معنا لإعادة التفعيل.', 'This account has been suspended. Contact us to reactivate it.');
       case SubReason.offline:
-        return 'لا يوجد اتصال بالإنترنت. اتصل بالإنترنت ثم اضغط «تحديث حالة الاشتراك».';
+        return tr('لا يوجد اتصال بالإنترنت. اتصل بالإنترنت ثم اضغط «تحديث حالة الاشتراك».', 'No internet connection. Connect, then tap Refresh subscription status.');
       case SubReason.error:
         return result.message.isEmpty
-            ? 'حدث خطأ غير متوقع، حاول مرة أخرى.'
+            ? tr('حدث خطأ غير متوقع، حاول مرة أخرى.', 'An unexpected error occurred, please try again.')
             : result.message;
       case SubReason.none:
         return result.message.isEmpty
-            ? 'لا يوجد اشتراك مرتبط بهذا الحساب. تواصل معنا.'
-            : '${result.message}. تواصل معنا.';
+            ? tr('لا يوجد اشتراك مرتبط بهذا الحساب. تواصل معنا.', 'No subscription is linked to this account. Contact us.')
+            : tr('${result.message}. تواصل معنا.', '${result.message}. Contact us.');
       default:
-        return 'تواصل معنا عبر واتساب لتفعيل الاشتراك، وسنجد حسابك عبر بريدك الإلكتروني.';
+        return tr('تواصل معنا عبر واتساب لتفعيل الاشتراك، وسنجد حسابك عبر بريدك الإلكتروني.', 'Contact us on WhatsApp to activate your subscription; we will find your account by your email.');
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    Localizations.localeOf(context);
     final end = result.end?.toLocal();
     final showEnd = end != null &&
         (result.reason == SubReason.expired ||
@@ -986,6 +1009,7 @@ class SubscriptionLockScreen extends StatelessWidget {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const _LangButton(),
               Container(
                 width: 96,
                 height: 96,
@@ -1006,7 +1030,8 @@ class SubscriptionLockScreen extends StatelessWidget {
                       fontSize: 15, color: Color(0xFF5F6368), height: 1.5)),
               if (showEnd) ...[
                 const SizedBox(height: 8),
-                Text('تاريخ الانتهاء: ${end.toString().split(' ').first}',
+                Text(
+                    '${tr('تاريخ الانتهاء', 'Expiry date')}: ${end.toString().split(' ').first}',
                     style: const TextStyle(color: Color(0xFF5F6368))),
               ],
               const SizedBox(height: 22),
@@ -1019,7 +1044,7 @@ class SubscriptionLockScreen extends StatelessWidget {
                   border: Border.all(color: const Color(0xFFE3E6EC), width: 1.4),
                 ),
                 child: Column(children: [
-                  const Text('الحساب المسجّل',
+                  Text(tr('الحساب المسجّل', 'Registered account'),
                       style: TextStyle(color: Color(0xFF5F6368))),
                   const SizedBox(height: 6),
                   SelectableText(email,
@@ -1030,12 +1055,12 @@ class SubscriptionLockScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   OutlinedButton.icon(
                     icon: const Icon(Icons.copy, size: 18),
-                    label: const Text('نسخ البريد'),
+                    label: Text(tr('نسخ البريد', 'Copy email')),
                     onPressed: () async {
                       await Clipboard.setData(ClipboardData(text: email));
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('تم نسخ البريد')));
+                            SnackBar(content: Text(tr('تم نسخ البريد', 'Email copied'))));
                       }
                     },
                   ),
@@ -1051,7 +1076,7 @@ class SubscriptionLockScreen extends StatelessWidget {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16))),
                   icon: const Icon(Icons.chat),
-                  label: const Text('تواصل عبر واتساب للتفعيل',
+                  label: Text(tr('تواصل عبر واتساب للتفعيل', 'Contact us on WhatsApp'),
                       style: TextStyle(fontSize: 16)),
                   onPressed: () => contactOwner(context, email: email),
                 ),
@@ -1072,7 +1097,7 @@ class SubscriptionLockScreen extends StatelessWidget {
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: Colors.white))
                       : const Icon(Icons.refresh),
-                  label: const Text('تحديث حالة الاشتراك',
+                  label: Text(tr('تحديث حالة الاشتراك', 'Refresh subscription status'),
                       style: TextStyle(fontSize: 16)),
                   onPressed: busy ? null : onRefresh,
                 ),
@@ -1080,7 +1105,7 @@ class SubscriptionLockScreen extends StatelessWidget {
               const SizedBox(height: 6),
               TextButton.icon(
                 icon: const Icon(Icons.logout, size: 18),
-                label: const Text('تبديل الحساب / تسجيل الخروج'),
+                label: Text(tr('تبديل الحساب / تسجيل الخروج', 'Switch account / Log out')),
                 onPressed: busy ? null : onLogout,
               ),
             ]),
@@ -1168,10 +1193,10 @@ class _SubscriptionProfileScreenState extends State<SubscriptionProfileScreen> {
                 child: const Icon(Icons.storefront, size: 44, color: _kSubBlue),
               ),
               const SizedBox(height: 18),
-              const Text('مرحباً بك في حِسبة',
+              Text(tr('مرحباً بك في حِسبة', 'Welcome to Hisba'),
                   style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                   'أدخل بيانات محلك مرة واحدة لتفعيل التجربة المجانية ولنتمكن من خدمتك.',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Color(0xFF5F6368), height: 1.5)),
@@ -1199,7 +1224,7 @@ class _SubscriptionProfileScreenState extends State<SubscriptionProfileScreen> {
                           height: 22,
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: Colors.white))
-                      : const Text('متابعة', style: TextStyle(fontSize: 17)),
+                      : Text('متابعة', style: TextStyle(fontSize: 17)),
                 ),
               ),
             ]),
