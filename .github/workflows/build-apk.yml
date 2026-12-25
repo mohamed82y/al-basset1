@@ -47,6 +47,8 @@ jobs:
       - name: Get dependencies and build APK
         run: |
           flutter pub get
+          flutter gen-l10n
+          ls lib/l10n
           flutter build apk --release --android-skip-build-dependency-validation
 
       - name: Rename APK

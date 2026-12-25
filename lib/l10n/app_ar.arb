@@ -1,0 +1,101 @@
+{
+  "@@locale": "ar",
+  "navHome": "الرئيسية",
+  "navAccounts": "الحسابات",
+  "navMore": "المزيد",
+  "cashBalance": "رصيد الصندوق",
+  "salesToday": "مبيعات اليوم",
+  "profitToday": "ربح اليوم",
+  "newSalesInvoice": "فاتورة مبيعات جديدة",
+  "quickAccess": "الوصول السريع",
+  "purchaseInvoice": "فاتورة مشتريات",
+  "newVoucher": "سند جديد",
+  "salesReturn": "مرتجع مبيعات",
+  "invoicesAndVouchers": "الفواتير والسندات",
+  "purchaseReturn": "مرتجع مشتريات",
+  "browseSales": "استعراض المبيعات",
+  "browsePurchases": "استعراض المشتريات",
+  "salesReturnsList": "مرتجعات المبيعات",
+  "purchaseReturnsList": "مرتجعات المشتريات",
+  "browseVouchers": "استعراض السندات",
+  "itemsAndStock": "المواد والمخزون",
+  "itemCards": "بطاقات المواد",
+  "itemGroups": "تصنيفات المواد",
+  "warehouseCount": "جرد المستودع",
+  "warehousesTransfer": "المخازن والتحويل",
+  "editSalePrices": "تعديل أسعار البيع",
+  "editPurchasePrices": "تعديل أسعار الشراء",
+  "customers": "الزبائن",
+  "suppliers": "الموردون",
+  "cashAndBanks": "الصناديق والبنوك",
+  "expensesRevenues": "المصاريف والإيرادات",
+  "accountsTree": "شجرة الحسابات",
+  "allAccountsList": "قائمة كل الحسابات",
+  "debtsAndQueries": "الديون والاستعلامات",
+  "debtsOwedToUs": "الديون (لنا)",
+  "debtsWeOwe": "المستحقات (علينا)",
+  "installments": "الأقساط",
+  "debtAging": "أعمار الديون",
+  "accountStatement": "حركة حساب",
+  "itemMovement": "حركة مادة",
+  "generalJournal": "حركة الحسابات اليومية العامة",
+  "itemsTotals": "إجمالي حركة المواد",
+  "companiesAccounts": "الشركات والحسابات",
+  "ownerDashboard": "لوحة المالك (ويب)",
+  "cannotOpenLink": "تعذر فتح الرابط",
+  "financialReports": "التقارير المالية",
+  "incomeStatement": "الأرباح والخسائر",
+  "movementSummary": "ملخص الحركة",
+  "trialBalance": "ميزان المراجعة",
+  "balanceSheet": "الميزانية العمومية",
+  "profitChart": "لوحة الأرباح",
+  "profitabilityReport": "تقرير الربحية",
+  "groupsReport": "تقرير المجموعات",
+  "detailedReports": "تقارير مفصلة",
+  "closeDay": "إغلاق اليوم",
+  "todayDashboard": "لوحة اليوم والتنبيهات",
+  "backupSync": "النسخ والمزامنة",
+  "backup": "نسخة احتياطية",
+  "restoreBackup": "استعادة نسخة",
+  "exportExcel": "تصدير Excel",
+  "syncDevices": "المزامنة بين الأجهزة",
+  "adminSubscription": "الإدارة والاشتراك",
+  "usersPermissions": "المستخدمون والصلاحيات",
+  "cloudAccountSub": "حساب السحابة والاشتراك",
+  "closePeriods": "إقفال الفترات",
+  "rebuildEntries": "إعادة بناء القيود",
+  "resetData": "تصفير البيانات",
+  "settings": "الإعدادات",
+  "logout": "تسجيل الخروج",
+  "alertsBanner": "{n} تنبيه (نواقص / صلاحية) — اضغط للعرض",
+  "@alertsBanner": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "installmentsOverdue": "الأقساط ({n} متأخر)",
+  "@installmentsOverdue": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "subscriptionLabel": "الاشتراك: {status}",
+  "@subscriptionLabel": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "appName": "حِسبة",
+  "language": "اللغة",
+  "arabic": "العربية",
+  "english": "English",
+  "chooseLanguage": "اختر لغة التطبيق",
+  "searchItemPrice": "الاستعلام عن سعر مادة",
+  "accountsAndDebts": "الحسابات والديون"
+}

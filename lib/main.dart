@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io' show HttpClient;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'l10n/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:excel/excel.dart' as xl;
@@ -17,16 +19,55 @@ import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:local_auth/local_auth.dart';
 
-void main() => runApp(const AlAseelApp());
+// ───────────────────────── اللغة (عربي / English) ─────────────────────────
+
+/// العربية بصيغة ar_MA حتى تظهر الأرقام الإنجليزية (0-9) في مكونات النظام (منتقي التاريخ...)
+const Locale _kArLocale = Locale('ar', 'MA');
+const Locale _kEnLocale = Locale('en', 'US');
+final ValueNotifier<Locale> appLocale = ValueNotifier<Locale>(_kArLocale);
+
+bool isArabicLang() => appLocale.value.languageCode == 'ar';
+
+/// 'ar' أو 'en' (يُستخدم أيضاً لتحديد لغة الفواتير المطبوعة)
+String appLangCode() => appLocale.value.languageCode;
+
+Future<void> setAppLanguage(String code) async {
+  appLocale.value = code == 'en' ? _kEnLocale : _kArLocale;
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('app_lang', code == 'en' ? 'en' : 'ar');
+  } catch (_) {}
+}
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    if ((prefs.getString('app_lang') ?? 'ar') == 'en') {
+      appLocale.value = _kEnLocale;
+    }
+  } catch (_) {}
+  runApp(const AlAseelApp());
+}
 
 class AlAseelApp extends StatelessWidget {
   const AlAseelApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return ValueListenableBuilder<Locale>(
+      valueListenable: appLocale,
+      builder: (context, locale, _) => MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'HISBA',
+      locale: locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: kBlue),
@@ -58,9 +99,8 @@ class AlAseelApp extends StatelessWidget {
           foregroundColor: Colors.white,
         ),
       ),
-      builder: (context, child) =>
-          Directionality(textDirection: TextDirection.rtl, child: child!),
       home: const SubscriptionGate(child: HomeScreen()),
+      ),
     );
   }
 }
@@ -1204,6 +1244,19 @@ const Color _kOrange = Color(0xFFD97706);
   return (_kNavy, const Color(0xFFEEF2FF));
 }
 
+(Color, Color) _toneColors(int? tone, String label) {
+  switch (tone) {
+    case 0:
+      return (_kNavy, const Color(0xFFEEF2FF));
+    case 1:
+      return (_kGreen, const Color(0xFFECFDF5));
+    case 2:
+      return (_kOrange, const Color(0xFFFFF7ED));
+    default:
+      return _hc(label);
+  }
+}
+
 const List<BoxShadow> _kSoftShadow = [
   BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 3)),
 ];
@@ -1216,6 +1269,7 @@ class _RowCard extends StatelessWidget {
   final VoidCallback onTap;
   final Color? fg;
   final Color? bg;
+  final int? tone; // 0 كحلي | 1 أخضر | 2 برتقالي
   const _RowCard({
     required this.icon,
     required this.label,
@@ -1223,11 +1277,12 @@ class _RowCard extends StatelessWidget {
     this.subtitle,
     this.fg,
     this.bg,
+    this.tone,
   });
 
   @override
   Widget build(BuildContext context) {
-    final c = _hc(label);
+    final c = _toneColors(tone, label);
     final f = fg ?? c.$1;
     final b = bg ?? c.$2;
     return Padding(
@@ -1269,7 +1324,12 @@ class _RowCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_left, color: Colors.grey.shade500, size: 24),
+              Icon(
+                  Directionality.of(context) == TextDirection.rtl
+                      ? Icons.chevron_left
+                      : Icons.chevron_right,
+                  color: Colors.grey.shade500,
+                  size: 24),
             ]),
           ),
         ),
@@ -1283,12 +1343,16 @@ class _QuickTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
+  final int? tone;
   const _QuickTile(
-      {required this.icon, required this.label, required this.onTap});
+      {required this.icon,
+      required this.label,
+      required this.onTap,
+      this.tone});
 
   @override
   Widget build(BuildContext context) {
-    final c = _hc(label);
+    final c = _toneColors(tone, label);
     return Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(16),
@@ -8066,11 +8130,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _bottomNav() {
-    const items = [
-      (Icons.home_outlined, Icons.home, 'الرئيسية'),
+    final l = AppLocalizations.of(context);
+    final items = [
+      (Icons.home_outlined, Icons.home, l.navHome),
       (Icons.account_balance_wallet_outlined, Icons.account_balance_wallet,
-          'الحسابات'),
-      (Icons.grid_view_outlined, Icons.grid_view_rounded, 'المزيد'),
+          l.navAccounts),
+      (Icons.grid_view_outlined, Icons.grid_view_rounded, l.navMore),
     ];
     return NavigationBarTheme(
       data: NavigationBarThemeData(
@@ -8118,6 +8183,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   // ───── 1) الرئيسية ─────
   Widget _homeTab() {
+    final l = AppLocalizations.of(context);
     final today = _today();
     var salesToday = 0.0, profitToday = 0.0;
     for (final inv in _invoices) {
@@ -8190,8 +8256,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('رصيد الصندوق',
-                                style: TextStyle(
+                            Text(l.cashBalance,
+                                style: const TextStyle(
                                     color: Color(0xFF64748B), fontSize: 13)),
                             const SizedBox(height: 4),
                             FittedBox(
@@ -8214,8 +8280,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       Expanded(
                         flex: 6,
                         child: Row(children: [
-                          mini('مبيعات اليوم', _money(salesToday), _kGreen),
-                          mini('ربح اليوم', _money(profitToday), _kGreen),
+                          mini(l.salesToday, _money(salesToday), _kGreen),
+                          mini(l.profitToday, _money(profitToday), _kGreen),
                         ]),
                       ),
                     ]),
@@ -8233,7 +8299,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                           const Icon(Icons.warning_amber_rounded,
                               size: 18, color: _kOrange),
                           const SizedBox(width: 6),
-                          Text('$alerts تنبيه (نواقص / صلاحية) — اضغط للعرض',
+                          Text(l.alertsBanner(alerts),
                               style: const TextStyle(
                                   fontSize: 12.5, color: _kOrange)),
                         ]),
@@ -8254,15 +8320,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
               onTap: () => _openInvoice(type: 'SALE'),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.note_add_outlined, color: Colors.white, size: 26),
-                    SizedBox(width: 10),
-                    Text('فاتورة مبيعات جديدة',
-                        style: TextStyle(
+                    const Icon(Icons.note_add_outlined, color: Colors.white, size: 26),
+                    const SizedBox(width: 10),
+                    Text(l.newSalesInvoice,
+                        style: const TextStyle(
                             color: Colors.white,
                             fontSize: 18,
                             fontWeight: FontWeight.w700)),
@@ -8272,78 +8338,93 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             ),
           ),
         ),
-        _secTitle('الوصول السريع'),
+        _secTitle(l.quickAccess),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 14),
           child: Row(children: [
             Expanded(
                 child: _QuickTile(
                     icon: Icons.shopping_cart_outlined,
-                    label: 'فاتورة مشتريات',
+                    label: l.purchaseInvoice,
+                    tone: 0,
                     onTap: () => _openInvoice(type: 'PURCHASE'))),
             const SizedBox(width: 8),
             Expanded(
                 child: _QuickTile(
                     icon: Icons.receipt_long_outlined,
-                    label: 'سند جديد',
+                    label: l.newVoucher,
+                    tone: 1,
                     onTap: _openVoucherDialog)),
             const SizedBox(width: 8),
             Expanded(
                 child: _QuickTile(
                     icon: Icons.assignment_return_outlined,
-                    label: 'مرتجع مبيعات',
+                    label: l.salesReturn,
+                    tone: 2,
                     onTap: () => _openInvoice(type: 'SALE_RETURN'))),
           ]),
         ),
-        _secTitle('الفواتير والسندات'),
+        _secTitle(l.invoicesAndVouchers),
         _RowCard(
             icon: Icons.assignment_return_outlined,
-            label: 'مرتجع مشتريات',
+            label: l.purchaseReturn,
+            tone: 2,
             onTap: () => _openInvoice(type: 'PURCHASE_RETURN')),
         _RowCard(
             icon: Icons.file_copy_outlined,
-            label: 'استعراض المبيعات',
+            label: l.browseSales,
+            tone: 1,
             onTap: () => _showInvoices('SALE')),
         _RowCard(
             icon: Icons.file_copy_outlined,
-            label: 'استعراض المشتريات',
+            label: l.browsePurchases,
+            tone: 0,
             onTap: () => _showInvoices('PURCHASE')),
         _RowCard(
             icon: Icons.assignment_return_outlined,
-            label: 'مرتجعات المبيعات',
+            label: l.salesReturnsList,
+            tone: 2,
             onTap: () => _showInvoices('SALE_RETURN')),
         _RowCard(
             icon: Icons.assignment_return_outlined,
-            label: 'مرتجعات المشتريات',
+            label: l.purchaseReturnsList,
+            tone: 2,
             onTap: () => _showInvoices('PURCHASE_RETURN')),
         _RowCard(
             icon: Icons.receipt_long_outlined,
-            label: 'استعراض السندات',
+            label: l.browseVouchers,
+            tone: 1,
             onTap: () => setState(() => _tabIndex = 2)),
-        _secTitle('المواد والمخزون'),
+        _secTitle(l.itemsAndStock),
         _RowCard(
             icon: Icons.sell_outlined,
-            label: 'بطاقات المواد',
+            label: l.itemCards,
+            tone: 0,
             onTap: () => setState(() => _tabIndex = 3)),
         _RowCard(
             icon: Icons.category_outlined,
-            label: 'تصنيفات المواد',
+            label: l.itemGroups,
+            tone: 0,
             onTap: () => _onMenu('groups')),
         _RowCard(
             icon: Icons.fact_check_outlined,
-            label: 'جرد المستودع',
+            label: l.warehouseCount,
+            tone: 0,
             onTap: () => _pickWarehouseThen(_openCount)),
         _RowCard(
             icon: Icons.warehouse_outlined,
-            label: 'المخازن والتحويل',
+            label: l.warehousesTransfer,
+            tone: 0,
             onTap: () => setState(() => _tabIndex = 5)),
         _RowCard(
             icon: Icons.edit_note,
-            label: 'تعديل أسعار البيع',
+            label: l.editSalePrices,
+            tone: 0,
             onTap: () => _editPrices(true)),
         _RowCard(
             icon: Icons.edit_note,
-            label: 'تعديل أسعار الشراء',
+            label: l.editPurchasePrices,
+            tone: 0,
             onTap: () => _editPrices(false)),
       ],
     );
@@ -8351,68 +8432,83 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   // ───── 2) الحسابات والديون ─────
   Widget _accTab() {
+    final l = AppLocalizations.of(context);
     return ListView(
       padding: const EdgeInsets.only(bottom: 20),
       children: [
-        _secTitle('الحسابات'),
+        _secTitle(l.navAccounts),
         _RowCard(
             icon: Icons.people_alt_outlined,
-            label: 'الزبائن',
+            label: l.customers,
+            tone: 0,
             onTap: () => _openAccounts('customer')),
         _RowCard(
             icon: Icons.local_shipping_outlined,
-            label: 'الموردون',
+            label: l.suppliers,
+            tone: 0,
             onTap: () => _openAccounts('supplier')),
         _RowCard(
             icon: Icons.account_balance_outlined,
-            label: 'الصناديق والبنوك',
+            label: l.cashAndBanks,
+            tone: 1,
             onTap: () => _openAccounts('cash')),
         _RowCard(
             icon: Icons.swap_vert,
-            label: 'المصاريف والإيرادات',
+            label: l.expensesRevenues,
+            tone: 1,
             onTap: () => _openAccounts('pl')),
         _RowCard(
             icon: Icons.account_tree_outlined,
-            label: 'شجرة الحسابات',
+            label: l.accountsTree,
+            tone: 0,
             onTap: _openAccountsTree),
         _RowCard(
             icon: Icons.list_alt,
-            label: 'قائمة كل الحسابات',
+            label: l.allAccountsList,
+            tone: 0,
             onTap: _openAccountsTable),
-        _secTitle('الديون والاستعلامات'),
+        _secTitle(l.debtsAndQueries),
         _RowCard(
             icon: Icons.south_east,
-            label: 'الديون (لنا)',
+            label: l.debtsOwedToUs,
+            tone: 2,
             onTap: () => _openDebts(tab: 0)),
         _RowCard(
             icon: Icons.north_west,
-            label: 'المستحقات (علينا)',
+            label: l.debtsWeOwe,
+            tone: 2,
             onTap: () => _openDebts(tab: 1)),
         _RowCard(
             icon: Icons.event_repeat,
             label: _overdueCount() > 0
-                ? 'الأقساط (${_overdueCount()} متأخر)'
-                : 'الأقساط',
+                ? l.installmentsOverdue(_overdueCount())
+                : l.installments,
+            tone: 2,
             onTap: _openInstallments),
         _RowCard(
             icon: Icons.hourglass_bottom,
-            label: 'أعمار الديون',
+            label: l.debtAging,
+            tone: 2,
             onTap: () => _onMenu('aging')),
         _RowCard(
             icon: Icons.manage_search,
-            label: 'حركة حساب',
+            label: l.accountStatement,
+            tone: 0,
             onTap: _pickAccountStatement),
         _RowCard(
             icon: Icons.inventory_2_outlined,
-            label: 'حركة مادة',
+            label: l.itemMovement,
+            tone: 0,
             onTap: _openItemMovement),
         _RowCard(
             icon: Icons.menu_book_outlined,
-            label: 'حركة الحسابات اليومية العامة',
+            label: l.generalJournal,
+            tone: 0,
             onTap: () => _onMenu('journal')),
         _RowCard(
             icon: Icons.inventory_outlined,
-            label: 'إجمالي حركة المواد',
+            label: l.itemsTotals,
+            tone: 0,
             onTap: _openItemsTotals),
       ],
     );
@@ -8460,7 +8556,46 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
+  void _pickLanguage() {
+    final l = AppLocalizations.of(context);
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFFF4F6F9),
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+              child: Text(l.chooseLanguage,
+                  style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: _kNavy)),
+            ),
+            for (final o in const [('ar', 'العربية'), ('en', 'English')])
+              _RowCard(
+                icon: isArabicLang() == (o.$1 == 'ar')
+                    ? Icons.check_circle
+                    : Icons.language,
+                label: o.$2,
+                tone: 0,
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  await setAppLanguage(o.$1);
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _moreTab() {
+    final l = AppLocalizations.of(context);
     return ListView(
       padding: const EdgeInsets.only(bottom: 20),
       children: [
@@ -8500,63 +8635,77 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         const SizedBox(height: 14),
         _RowCard(
             icon: Icons.business_outlined,
-            label: 'الشركات والحسابات',
+            label: l.companiesAccounts,
+            tone: 0,
             onTap: _chooseCompany),
         if (_cloudOwner)
           _RowCard(
               icon: Icons.dashboard_customize_outlined,
-              label: 'لوحة المالك (ويب)',
+              label: l.ownerDashboard,
+              tone: 0,
               onTap: () async {
                 final ok = await launchUrl(Uri.parse(_dashUrl),
                     mode: LaunchMode.externalApplication);
-                if (!ok) _showMsg('تعذر فتح الرابط');
+                if (!ok) _showMsg(l.cannotOpenLink);
               }),
         _RowCard(
             icon: Icons.bar_chart,
-            label: 'التقارير المالية',
-            onTap: () => _showOpts('التقارير المالية', [
-                  _DrawerOpt('الأرباح والخسائر', () => _onMenu('income')),
-                  _DrawerOpt('ملخص الحركة', () => _onMenu('movement')),
-                  _DrawerOpt('ميزان المراجعة', () => _onMenu('trial')),
-                  _DrawerOpt('الميزانية العمومية', () => _onMenu('balance')),
-                  _DrawerOpt('لوحة الأرباح', () => _onMenu('chart')),
-                  _DrawerOpt('تقرير الربحية', () => _onMenu('profitability')),
-                  _DrawerOpt('تقرير المجموعات', () => _onMenu('groupsreport')),
-                  _DrawerOpt('تقارير مفصلة', () => _onMenu('reports')),
-                  _DrawerOpt('إغلاق اليوم', () => _onMenu('dayclose')),
-                  _DrawerOpt('لوحة اليوم والتنبيهات',
+            label: l.financialReports,
+            tone: 0,
+            onTap: () => _showOpts(l.financialReports, [
+                  _DrawerOpt(l.incomeStatement, () => _onMenu('income')),
+                  _DrawerOpt(l.movementSummary, () => _onMenu('movement')),
+                  _DrawerOpt(l.trialBalance, () => _onMenu('trial')),
+                  _DrawerOpt(l.balanceSheet, () => _onMenu('balance')),
+                  _DrawerOpt(l.profitChart, () => _onMenu('chart')),
+                  _DrawerOpt(l.profitabilityReport, () => _onMenu('profitability')),
+                  _DrawerOpt(l.groupsReport, () => _onMenu('groupsreport')),
+                  _DrawerOpt(l.detailedReports, () => _onMenu('reports')),
+                  _DrawerOpt(l.closeDay, () => _onMenu('dayclose')),
+                  _DrawerOpt(l.todayDashboard,
                       () => setState(() => _tabIndex = 7)),
                 ])),
         _RowCard(
             icon: Icons.cloud_sync_outlined,
-            label: 'النسخ والمزامنة',
-            onTap: () => _showOpts('النسخ والمزامنة', [
-                  _DrawerOpt('نسخة احتياطية', () => _onMenu('backup')),
-                  _DrawerOpt('استعادة نسخة', () => _onMenu('restore')),
-                  _DrawerOpt('تصدير Excel', () => _onMenu('excel')),
-                  _DrawerOpt('المزامنة بين الأجهزة', () => _onMenu('sync')),
+            label: l.backupSync,
+            tone: 0,
+            onTap: () => _showOpts(l.backupSync, [
+                  _DrawerOpt(l.backup, () => _onMenu('backup')),
+                  _DrawerOpt(l.restoreBackup, () => _onMenu('restore')),
+                  _DrawerOpt(l.exportExcel, () => _onMenu('excel')),
+                  _DrawerOpt(l.syncDevices, () => _onMenu('sync')),
                 ])),
         _RowCard(
             icon: Icons.admin_panel_settings_outlined,
-            label: 'الإدارة والاشتراك',
-            subtitle: _acctSubText.isEmpty ? null : 'الاشتراك: $_acctSubText',
-            onTap: () => _showOpts('الإدارة والاشتراك', [
-                  _DrawerOpt('المستخدمون والصلاحيات', () => _onMenu('users')),
-                  _DrawerOpt('حساب السحابة والاشتراك', () => _onMenu('sync')),
-                  _DrawerOpt('إقفال الفترات', () => _onMenu('period')),
-                  _DrawerOpt('إعادة بناء القيود', () => _onMenu('rebuild'),
+            label: l.adminSubscription,
+            tone: 0,
+            subtitle:
+                _acctSubText.isEmpty ? null : l.subscriptionLabel(_acctSubText),
+            onTap: () => _showOpts(l.adminSubscription, [
+                  _DrawerOpt(l.usersPermissions, () => _onMenu('users')),
+                  _DrawerOpt(l.cloudAccountSub, () => _onMenu('sync')),
+                  _DrawerOpt(l.closePeriods, () => _onMenu('period')),
+                  _DrawerOpt(l.rebuildEntries, () => _onMenu('rebuild'),
                       color: Colors.orange.shade800),
-                  _DrawerOpt('تصفير البيانات', () => _onMenu('reset'),
+                  _DrawerOpt(l.resetData, () => _onMenu('reset'),
                       color: Colors.red.shade700),
                 ])),
         _RowCard(
+            icon: Icons.language,
+            label: l.language,
+            tone: 0,
+            subtitle: isArabicLang() ? l.arabic : l.english,
+            onTap: _pickLanguage),
+        _RowCard(
             icon: Icons.settings_outlined,
-            label: 'الإعدادات',
+            label: l.settings,
+            tone: 0,
             onTap: () => _onMenu('settings')),
         const SizedBox(height: 8),
         _RowCard(
             icon: Icons.logout,
-            label: 'تسجيل الخروج',
+            label: l.logout,
+            tone: 0,
             fg: const Color(0xFFDC2626),
             bg: const Color(0xFFFEF2F2),
             onTap: () => _onMenu('logout')),
@@ -8608,7 +8757,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     ];
     final isHome = _tabIndex == 0 && _nav == 0;
     final atRoot = _tabIndex == 0;
-    const navTitles = ['حِسبة', 'الحسابات والديون', 'المزيد'];
+    final l = AppLocalizations.of(context);
+    final navTitles = [l.appName, l.accountsAndDebts, l.navMore];
 
     return PopScope(
       canPop: isHome,
@@ -8637,7 +8787,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           actions: [
             if (atRoot && _nav == 0)
               IconButton(
-                tooltip: 'الاستعلام عن سعر مادة',
+                tooltip: l.searchItemPrice,
                 icon: const Icon(Icons.search),
                 onPressed: _priceQuery,
               ),
