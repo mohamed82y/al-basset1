@@ -280,15 +280,15 @@ class FormShell extends StatelessWidget {
   final String title;
   final List<Widget> children;
   final VoidCallback onSave;
-  final String saveLabel;
+  final String? saveLabel;
   final List<Widget>? actions;
 
-  FormShell({
+  const FormShell({
     super.key,
     required this.title,
     required this.children,
     required this.onSave,
-    this.saveLabel = tr('حفظ وإنهاء', 'Save and finish'),
+    this.saveLabel,
     this.actions,
   });
 
@@ -310,7 +310,7 @@ class FormShell extends StatelessWidget {
               height: 54,
               width: double.infinity,
               child: Center(
-                child: Text(saveLabel,
+                child: Text(saveLabel ?? tr('حفظ وإنهاء', 'Save and finish'),
                     style: const TextStyle(
                         color: Colors.white,
                         fontSize: 17,
@@ -1559,7 +1559,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   String _bkFreq = 'weekly'; // off / daily / weekly
   String _bkLast = ''; // تاريخ آخر نسخة احتياطية
   String _printFmt = 'a4'; // a4 / 80
-  String _rcFooter = tr('نسخة مرخصة', 'Licensed copy');
+  String _rcFooter = 'نسخة مرخصة';
   String _rcAddress = '';
   String _rcPhone = '';
   String _logoB64 = '';
@@ -4216,11 +4216,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // ───────────────────────── المجموعات ─────────────────────────
 
   Widget _groupRow(String current, ValueChanged<String> onChanged,
-      {String label = tr('التصنيف', 'Category')}) {
+      {String? label}) {
     if (_groups.isEmpty) return const SizedBox.shrink();
     final v = _groups.contains(current) ? current : '';
     return FieldRow(
-      label: label,
+      label: label ?? tr('التصنيف', 'Category'),
       child: DropdownButtonFormField<String>(
         initialValue: v,
         isExpanded: true,
@@ -5255,9 +5255,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Widget _dateRow(BuildContext ctx, TextEditingController c,
-          {String label = tr('التاريخ', 'Date')}) =>
+          {String? label}) =>
       tfRow(
-        label,
+        label ?? tr('التاريخ', 'Date'),
         c,
         readOnly: true,
         suffix: const Icon(Icons.edit_calendar, color: kBlue),
