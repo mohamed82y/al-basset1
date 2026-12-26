@@ -2594,7 +2594,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       builder: (ctx) => AlertDialog(
         title: Text(tr('إعادة بناء القيود والأرصدة', 'Rebuild entries and balances')),
         content: Text(
-            tr('ستُعاد الأرصدة وكل القيود من الفواتير والسندات والجرد والقيود اليدوية بترتيبها الزمني. ', 'Balances and all entries will be rebuilt from invoices, vouchers, stock counts and manual entries in chronological order. ')
+            tr('ستُعاد الأرصدة وكل القيود من الفواتير والسندات والجرد والقيود اليدوية بترتيبها الزمني. ', 'Balances and all entries will be rebuilt from invoices, vouchers, stock counts and manual entries in chronological order. ') +
             tr('يُنصح بأخذ نسخة احتياطية أولاً. متابعة؟', 'A backup first is recommended. Continue?')),
         actions: [
           TextButton(
@@ -4749,7 +4749,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       builder: (ctx) => AlertDialog(
         title: Text(tr('تعارض في البيانات', 'Data conflict')),
         content: Text(
-            tr('تغيّرت البيانات على السحابة من جهاز آخر، ويوجد على هذا الجهاز تعديلات لم تُرفع. ', 'Data changed in the cloud from another device, and this device has unsynced changes. ')
+            tr('تغيّرت البيانات على السحابة من جهاز آخر، ويوجد على هذا الجهاز تعديلات لم تُرفع. ', 'Data changed in the cloud from another device, and this device has unsynced changes. ') +
             tr('لا يمكن دمج الاثنين تلقائياً. اختر النسخة المعتمدة:', 'The two cannot be merged automatically. Choose the version to keep:')),
         actions: [
           TextButton(
@@ -5084,7 +5084,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                    tr('احفظ نسخة كاملة من بياناتك (حسابات، فواتير، أصناف، مخازن...). ', 'Save a full copy of your data (accounts, invoices, items, warehouses...). ')
+                    tr('احفظ نسخة كاملة من بياناتك (حسابات، فواتير، أصناف، مخازن...). ', 'Save a full copy of your data (accounts, invoices, items, warehouses...). ') +
                     tr('اضغط «إرسال» ثم اختر Google Drive أو Gmail لحفظها خارج الجهاز.', 'Tap Send then choose Google Drive or Gmail to keep it off the device.')),
                 const SizedBox(height: 8),
                 Text(
@@ -5160,7 +5160,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                  tr('افتح ملف النسخة (.json) وانسخ محتواه كله، ثم الصقه هنا. ', 'Open the backup file (.json), copy all its content, then paste it here. ')
+                  tr('افتح ملف النسخة (.json) وانسخ محتواه كله، ثم الصقه هنا. ', 'Open the backup file (.json), copy all its content, then paste it here. ') +
                   tr('تنبيه: ستُستبدل كل البيانات الحالية.', 'Warning: all current data will be replaced.')),
               const SizedBox(height: 8),
               TextField(
@@ -7568,7 +7568,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       '${(a['phone'] ?? '').toString().isNotEmpty ? ' • ${a['phone']}' : ''}'
                       '${_n(a['creditLimit']) > 0 ? ' • حد ${_fmt(_n(a['creditLimit']))}' : ''}'
                       '${(a['group'] ?? '').toString().isNotEmpty ? ' • مجموعة: ${a['group']}' : ''}'
-                      tr(' • اضغط لعرض كشف الحساب', ' • Tap to view the statement')),
+                      + tr(' • اضغط لعرض كشف الحساب', ' • Tap to view the statement')),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
